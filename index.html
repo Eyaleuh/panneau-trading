@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Trading en direct</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="description" content="Panneau de trading en temps réel, en argent fictif. Vrais prix publics de Binance, aucune clé, aucun ordre réel.">
+<meta name="description" content="Panneau de trading en temps réel, en argent fictif. Vrais prix publics de Binance et de Coinbase, aucune clé, aucun ordre réel.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,8 +13,8 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d0e18">
-<!-- La page ne peut parler qu'aux prix publics de Binance et aux polices de Google : ni compte, ni clé, ni ordre réel. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; connect-src https://data-api.binance.vision wss://data-stream.binance.vision">
+<!-- La page ne peut parler qu'aux prix publics de Binance et de Coinbase, et aux polices de Google : ni compte, ni clé, ni ordre réel. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; connect-src https://data-api.binance.vision wss://data-stream.binance.vision https://api.exchange.coinbase.com wss://ws-feed.exchange.coinbase.com">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233a48ff'/%3E%3Cpath d='M9 7v18M9 12v8M16 5v20M16 9v10M23 9v17M23 13v8' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M9 12v7M16 9v9M23 14v7' stroke='%23fff' stroke-width='5'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,15 +47,21 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:max(1
 #dot{width:9px;height:9px;border-radius:50%;background:var(--dim)}
 #status.live #dot{background:var(--up)}#status.off #dot{background:var(--down)}
 
-#coins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}
-#coins button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 16px;align-items:center;text-align:left;padding:14px 24px;border-right:1px solid var(--line)}
-#coins button:last-child{border:0}
-#coins button:hover{background:var(--raise)}
-#coins [aria-pressed=true],#coins [aria-pressed=true]:hover{background:var(--blue);color:#fff}
-#coins [aria-pressed=true] *{color:#fff}
+#coins,#watch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.tab{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 16px;align-items:center;text-align:left;padding:14px 24px;border-right:1px solid var(--line)}
+.tab:last-child{border:0}
+.tab:hover{background:var(--raise)}
+.tab[aria-pressed=true],.tab[aria-pressed=true]:hover{background:var(--blue);color:#fff}
+.tab[aria-pressed=true] *{color:#fff}
+#watchbar h2{padding:8px 24px 2px;font-size:13px;font-weight:500;color:var(--dim)}
+#watch{grid-template-columns:repeat(6,minmax(0,1fr))}
+#watch .tab{gap:0 14px;padding:4px 24px 10px;line-height:1.35}
+#watch .tab small{display:none}
+#watch .n{font-size:18px}
+#watch canvas{grid-column:2;grid-row:1/4;height:38px}
 #coins .n{font-size:23px;line-height:1.2}
 #coins canvas{grid-column:2;grid-row:1/4;height:52px}
-#coins b{font-weight:600}#coins small{font-size:13px}
+.tab b{font-weight:600}#coins small{font-size:13px}
 
 main{display:grid;grid-template-columns:minmax(0,1fr) 348px}
 #market{border-right:1px solid var(--line);display:flex;flex-direction:column}
@@ -76,6 +82,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 348px}
 #flowhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 18px;padding:12px 24px 0;border-top:1px solid var(--line)}
 #flow{height:104px}
 
+#watchbox{order:-1}#watchbox p{margin-top:8px}#gauges .hit .n{font-weight:700}#watchbox a{display:inline-block;padding:10px 0;margin-top:6px}
 #account{display:flex;flex-direction:column}
 #account section{border-bottom:1px solid var(--line)}
 #account section:last-child{border:0;flex:1}
@@ -119,8 +126,9 @@ footer>section:first-child{border-right:1px solid var(--line)}
 #log .none{display:block;border:0}
 p+#know{margin-top:20px}
 #next{font-size:34px;line-height:1.2;margin:6px 0}
+@media(max-width:1100px){#watch canvas{display:none}}
 @media(max-width:900px){main,footer{grid-template-columns:minmax(0,1fr)}#market,footer>section:first-child{border-right:0}#account,footer>section+section{border-top:1px solid var(--line)}#chartbox{min-height:320px}#rules{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:640px){.pad,header,#head{padding-left:16px;padding-right:16px}#flowhead{padding:12px 16px 0}#status{margin-left:0}#coins button{display:block;padding:12px 10px}#coins button>*{display:block}#coins canvas,#coins small{display:none}#coins .n{font-size:18px}#frames{width:100%}#frames button{flex:1;padding:0}#tip{left:16px}
+@media(max-width:640px){.pad,header,#head{padding-left:16px;padding-right:16px}#flowhead{padding:12px 16px 0}#status{margin-left:0}.tab{display:block;padding:12px 10px}.tab>*{display:block}#coins canvas,#coins small{display:none}#coins .n{font-size:18px}#watchbar h2{padding:8px 16px 0}#watch{display:flex;overflow-x:auto;scrollbar-width:none}#watch .tab{flex:0 0 104px;padding:4px 10px 10px}#watch .tab:first-child{padding-left:16px}#frames{width:100%}#frames button{flex:1;padding:0}#tip{left:16px}
 thead{display:none}tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line)}td{border:0;padding:2px 0;text-align:left}td:nth-child(even){text-align:right}td[data-l]::before{content:attr(data-l) " ";color:var(--dim);font-size:13px}
 #log li{grid-template-columns:64px minmax(0,1fr)}#log .n{grid-column:2}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -134,12 +142,16 @@ thead{display:none}tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:
 </header>
 
 <nav id="coins" aria-label="Choisir un marché"></nav>
+<section id="watchbar">
+  <h2>Sous surveillance, sans achat</h2>
+  <nav id="watch" aria-label="Choisir une crypto surveillée"></nav>
+</section>
 
 <main>
   <section id="market" aria-label="Marché en direct">
     <div id="head">
       <div>
-        <p id="pricerow"><span class="n" id="price">—</span> <span class="dim">USDT</span></p>
+        <p id="pricerow"><span class="n" id="price">—</span> <span class="dim" id="unit">USDT</span></p>
         <p id="facts" class="dim"></p>
       </div>
       <div id="frames" role="group" aria-label="Durée d’une bougie"></div>
@@ -168,7 +180,14 @@ thead{display:none}tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:
       <div class="limit"><span class="dim">Perte du jour, arrêt à 2 %</span><span class="n" id="daytext"></span><span class="bar"><i id="daybar"></i></span></div>
       <div class="limit"><span class="dim">Perte maximale par trade</span><span class="n">0,5 %</span></div>
     </section>
-    <section class="pad">
+    <section class="pad" id="watchbox" hidden>
+      <h2 id="watchtitle"></h2>
+      <p id="watchtext"></p>
+      <p id="watchrisk" class="dim"></p>
+      <div id="gauges"></div>
+      <a id="watchlink" target="_blank" rel="noopener">Ouvrir le graphique sur TradingView</a>
+    </section>
+    <section class="pad" id="buybox">
       <h2 id="buytitle">Acheter</h2>
       <fieldset><legend>Revendre si le prix baisse de</legend>
         <div id="stops">
@@ -209,7 +228,7 @@ thead{display:none}tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:
   </section>
   <section class="pad">
     <h2 id="know">À savoir</h2>
-    <p class="dim">Vrais prix de Binance, en USDT. Argent fictif, enregistré dans ce navigateur seulement. Frais et glissement comptés : 0,20 % à chaque achat et à chaque vente. Ces résultats ne promettent aucun gain réel.</p>
+    <p class="dim">Vrais prix de Binance, et de Coinbase pour GEODNET. Argent fictif, enregistré dans ce navigateur seulement. Frais et glissement comptés : 0,20 % à chaque achat et à chaque vente. Ces résultats ne promettent aucun gain réel.</p>
   </section>
 </footer>
 
@@ -219,9 +238,20 @@ thead{display:none}tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:
 // --- Mêmes règles que risk/wall.py ---------------------------------------------------------
 const FEE = 0.001, SLIP = 0.001, RISK = 0.005, MAX_OPEN = 3, DAY_LOSS = 0.02, MIN_ORDER = 10, START = 10000;
 const NET = (1 - SLIP) * (1 - FEE), MIN = 60e3, HOUR = 3600e3, DAY = 24 * HOUR;
-const COINS = {BTC: {name: 'Bitcoin', step: 1e5}, ETH: {name: 'Ethereum', step: 1e4}, SOL: {name: 'Solana', step: 1e3}};
+const COINS = {
+  BTC: {name: 'Bitcoin', step: 1e5}, ETH: {name: 'Ethereum', step: 1e4}, SOL: {name: 'Solana', step: 1e3},
+  // Surveillées, jamais achetées. `move` : alerte si le prix bouge d'autant de % en 24 h, comme dans veille/cryptos.toml.
+  COW: {name: 'CoW Protocol', watch: true, move: 15, text: 'Échanges protégés contre les robots. Valait 2,2 ans de ses revenus le 27 décembre 2026.', risk: 'Le risque : son plan de rachats de jetons plus gros n’était pas encore adopté.'},
+  JUP: {name: 'Jupiter', watch: true, move: 15, text: 'Grande plateforme d’échange de Solana. Valait 9 ans de ses revenus le 27 décembre 2026.', risk: 'Le risque : la moitié des jetons ne circulait pas encore.'},
+  ETHFI: {name: 'ether.fi', watch: true, move: 18, text: 'Carte de paiement crypto. Valait 10,8 ans de ses revenus le 27 décembre 2026.', risk: 'Le risque : les rachats de jetons votés en septembre ne se voyaient pas encore.'},
+  PYTH: {name: 'Pyth Network', watch: true, move: 18, text: 'Prix de marché vendus aux professionnels. Valait 36 ans de ses revenus le 27 décembre 2026.', risk: 'Le risque : le 19 mai 2027, environ 21 % des jetons deviennent vendables.'},
+  GEOD: {name: 'GEODNET', watch: true, coinbase: true, move: 12, text: 'GPS au centimètre pour robots et drones. Valait 13,5 ans de ses revenus le 27 décembre 2026.', risk: 'Le risque : Taïwan a retiré ses antennes en décembre 2026. S’échange peu : le prix peut rester immobile plusieurs minutes.'},
+  AERO: {name: 'Aero', watch: true, move: 15, text: 'Place d’échange née d’une fusion en octobre 2026. Valait 3,6 ans de ses revenus le 27 décembre 2026.', risk: 'Le risque : elle crée plus de jetons qu’elle n’encaisse.'},
+};
+const WATCHED = Object.keys(COINS).filter((c) => COINS[c].watch), TRADED = Object.keys(COINS).filter((c) => !COINS[c].watch);
 const FRAMES = {'1m': ['1 min', MIN], '5m': ['5 min', 5 * MIN], '1h': ['1 h', HOUR], '1d': ['1 jour', DAY]};
 const REST = 'https://data-api.binance.vision/api/v3/', STREAM = 'wss://data-stream.binance.vision/stream?streams=';
+const COINBASE = 'https://api.exchange.coinbase.com/products/', COINBASE_STREAM = 'wss://ws-feed.exchange.coinbase.com';
 
 /** Quantité telle qu'un stop touché coûte `RISK` x capital, frais et glissement compris. Jamais plus que l'argent disponible. */
 const size = (equity, cash, price, stop) => {
@@ -245,6 +275,24 @@ const signal = (r, a, i) => {
   const change = a[i].c / a[i - r.look].c - 1;
   const entry = r.high ? a[i].c > topHigh(a, i - r.look, i) : r.level > 0 ? change > r.level : change < r.level;
   return {entry, dist: r.atr ? r.atr * atr14(a, i) : r.stop * a[i].c};
+};
+
+// --- Cryptos surveillées : mêmes règles que les alertes de veille/veille.py ----------------------
+const VOLUME = 4, VOLUME_MIN = 250e3;
+/** Plus haut, plus bas et volume habituel, sur 90 jours, sans la journée en cours. */
+const levels = (days) => {
+  const past = days.slice(0, -1).slice(-90), month = past.slice(-30);
+  return {high: Math.max(...past.map((c) => c.c)), low: Math.min(...past.map((c) => c.c)), volume: month.reduce((s, c) => s + c.v, 0) / month.length};
+};
+/** Pour chaque alerte : est-elle atteinte (`hit`), sinon à quelle distance (`near`, de 0 à 1). */
+const gauges = (coin, m, h) => {
+  const move = (m.price / m.day - 1) * 100, times = m.volume / h.volume, up = h.high / m.price - 1, down = 1 - h.low / m.price;
+  return {
+    move: {hit: Math.abs(move) >= COINS[coin].move, near: Math.abs(move) / COINS[coin].move, value: move},
+    volume: {hit: m.volume >= Math.max(VOLUME * h.volume, VOLUME_MIN), near: times / VOLUME, value: times},
+    high: {hit: m.price > h.high, near: 1 - up / 0.3, value: up * 100},
+    low: {hit: m.price < h.low, near: 1 - down / 0.3, value: down * 100},
+  };
 };
 
 // --- Compte fictif, enregistré dans ce navigateur ---------------------------------------------
@@ -276,6 +324,7 @@ function checkDay() {
 
 /** Raison de refuser un achat, ou rien. */
 function refusal(coin) {
+  if (COINS[coin].watch) return 'Cette crypto est seulement surveillée : aucun achat possible.';
   if (other) return 'Le panneau est déjà ouvert dans un autre onglet.';
   if (!live || !market[coin].price) return 'Pas de prix en direct pour l’instant.';
   checkDay();
@@ -340,20 +389,44 @@ async function catchUp() {
 
 // --- Prix : historique, puis flux continu -----------------------------------------------------
 async function load(coin, frame, startTime) {
+  if (COINS[coin].coinbase) {  // du plus récent au plus ancien : heure, bas, haut, ouverture, clôture, volume
+    const r = await fetch(`${COINBASE}${coin}-USD/candles?granularity=${FRAMES[frame][1] / 1000}`);
+    if (!r.ok) throw new Error('historique ' + r.status);
+    return (await r.json()).reverse().map((k) => ({t: k[0] * 1000, o: k[3], h: k[2], l: k[1], c: k[4], v: k[4] * k[5]}));
+  }
   const q = new URLSearchParams({symbol: coin + 'USDT', interval: frame, limit: 1000, ...(startTime ? {startTime} : {})});
   const r = await fetch(REST + 'klines?' + q);
   if (!r.ok) throw new Error('historique ' + r.status);
-  return (await r.json()).map((k) => ({t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4]}));
+  return (await r.json()).map((k) => ({t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[7]}));
 }
 async function history() {
-  const [first, ...rest] = [S.coin, ...Object.keys(COINS).filter((c) => c !== S.coin)];
+  const [first, ...rest] = [...TRADED].sort((a, b) => (b === S.coin) - (a === S.coin));
   const get = async (coin, frame) => { market[coin].candles[frame] = await load(coin, frame); dirty.chart = true; };
   await get(first, S.frame);
-  await Promise.all(Object.keys(COINS).map(async (coin) => {
+  await Promise.all(TRADED.map(async (coin) => {
     const q = new URLSearchParams({symbol: coin + 'USDT', startTime: Math.floor(now() - MIN), limit: 1000}), r = await fetch(REST + 'aggTrades?' + q);
     if (r.ok) { const old = (await r.json()).map((d) => ({t: d.T, usd: d.p * d.q, buy: !d.m})), from = market[coin].flow[0]?.t ?? Infinity; market[coin].flow.unshift(...old.filter((f) => f.t < from)); }
   }));
   await Promise.all([first, ...rest].flatMap((c) => Object.keys(FRAMES).filter((f) => c !== first || f !== S.frame).map((f) => get(c, f))));
+}
+/** Cryptos surveillées : chargées après les autres, pour ne pas retarder le compte. Le reste des bougies vient au premier affichage. */
+async function follow(coins) {
+  await Promise.all(coins.map(async (c) => {
+    try {
+      if (!COINS[c].coinbase) {  // le flux n'envoie rien tant que personne n'échange : on part du dernier prix connu
+        const d = await (await fetch(`${REST}ticker/24hr?type=MINI&symbol=${c}USDT`)).json(), m = market[c];
+        if (+d.lastPrice > 0) { Object.assign(m, {day: +d.openPrice, high: +d.highPrice, low: +d.lowPrice, volume: +d.quoteVolume}); m.price ??= +d.lastPrice; dirty.price = true; }
+      }
+      const fresh = {};
+      for (const f of new Set([...(c === S.coin ? [S.frame] : []), '1d', '5m'])) { fresh[f] = await load(c, f); market[c].candles[f] = fresh[f]; dirty.chart = true; }
+      market[c].candles = {...fresh, ...(c === S.coin && !fresh[S.frame] ? {[S.frame]: await load(c, S.frame)} : {})};
+    } catch { setTimeout(() => follow([c]), 30e3); }
+  }));
+}
+async function need() {
+  const {coin, frame} = S;
+  if (market[coin].candles[frame] || !COINS[coin].watch) return;
+  try { const a = await load(coin, frame); market[coin].candles[frame] ??= a; dirty.chart = true; } catch {}
 }
 function onTrade(coin, d) {
   const m = market[coin], p = +d.p;
@@ -362,8 +435,8 @@ function onTrade(coin, d) {
   for (const [f, [, ms]] of Object.entries(FRAMES)) {
     const a = m.candles[f], c = a?.at(-1), t = Math.floor(d.T / ms) * ms;
     if (!c || t < c.t) continue;
-    if (t > c.t) a.push({t, o: p, h: p, l: p, c: p});
-    else { c.c = p; c.h = Math.max(c.h, p); c.l = Math.min(c.l, p); }
+    if (t > c.t) a.push({t, o: p, h: p, l: p, c: p, v: p * d.q});
+    else { c.c = p; c.h = Math.max(c.h, p); c.l = Math.min(c.l, p); c.v += p * d.q; }
   }
   if (live) guard(coin);
   dirty.price = true;
@@ -371,23 +444,23 @@ function onTrade(coin, d) {
 function onCandle(coin, k) {
   const a = market[coin].candles[k.i];
   if (!a) return;
-  const c = {t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c}, i = a.findLastIndex((x) => x.t <= k.t);
+  const c = {t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.q}, i = a.findLastIndex((x) => x.t <= k.t);
   if (a[i]?.t === k.t) a[i] = c; else a.splice(i + 1, 0, c);
   if (a.length > 1200) a.splice(0, a.length - 1100);
   if (k.x) decide(coin, k.i, k.t);
 }
 let socket, retry = 1000, delays = [];
 function connect() {
-  const streams = Object.keys(COINS).flatMap((c) => { const s = c.toLowerCase() + 'usdt@'; return [s + 'aggTrade', s + 'miniTicker', ...Object.keys(FRAMES).map((f) => s + 'kline_' + f)]; });
+  const streams = Object.keys(COINS).filter((c) => !COINS[c].coinbase).flatMap((c) => { const s = c.toLowerCase() + 'usdt@'; return [s + 'aggTrade', s + 'miniTicker', ...Object.keys(FRAMES).map((f) => s + 'kline_' + f)]; });
   const ws = socket = new WebSocket(STREAM + streams.join('/'));
   last = Date.now();
   ws.onopen = async () => {
     try { const t0 = Date.now(), {serverTime} = await (await fetch(REST + 'time')).json(); shift = serverTime - (t0 + Date.now()) / 2; } catch {}
-    try { await history(); await catchUp(); if (ws === socket) { live = true; retry = 1000; } } catch { if (ws === socket) reconnect(); }
+    try { await history(); await catchUp(); if (ws === socket) { live = true; retry = 1000; follow(WATCHED.filter((c) => !COINS[c].coinbase)); } } catch { if (ws === socket) reconnect(); }
   };
   ws.onmessage = (e) => {
     last = Date.now();
-    const {stream, data: d} = JSON.parse(e.data), coin = d.s.slice(0, 3);
+    const {stream, data: d} = JSON.parse(e.data), coin = d.s.slice(0, -4);  // ETHFIUSDT n'est pas ETHUSDT
     if (stream.endsWith('aggTrade')) { delays.push(now() - d.E); if (delays.length > 40) delays.shift(); onTrade(coin, d); }
     else if (stream.endsWith('miniTicker')) { Object.assign(market[coin], {day: +d.o, high: +d.h, low: +d.l, volume: +d.q}); market[coin].price ??= +d.c; dirty.price = true; }
     else onCandle(coin, d.k);
@@ -402,11 +475,38 @@ function reconnect() {
   setTimeout(connect, retry); retry = Math.min(retry * 2, 30e3);
 }
 
+/** GEODNET n'existe pas sur Binance : son prix vient de Coinbase, par une connexion à part. */
+let side, sideLast = 0, sideRetry = 1000;
+function connectSide() {
+  const coins = WATCHED.filter((c) => COINS[c].coinbase), ws = side = new WebSocket(COINBASE_STREAM);
+  sideLast = Date.now();
+  ws.onopen = () => { ws.send(JSON.stringify({type: 'subscribe', product_ids: coins.map((c) => c + '-USD'), channels: ['ticker', 'matches', 'heartbeat']})); follow(coins); };
+  ws.onmessage = (e) => {
+    const d = JSON.parse(e.data), m = market[d.product_id?.slice(0, -4)];
+    sideLast = Date.now();
+    if (!m) return;
+    sideRetry = 1000;
+    if (d.type === 'ticker') { Object.assign(m, {day: +d.open_24h, high: +d.high_24h, low: +d.low_24h, volume: d.volume_24h * d.price}); m.price ??= +d.price; dirty.price = true; }
+    else if (d.type === 'match') onTrade(d.product_id.slice(0, -4), {p: d.price, q: d.size, T: Date.parse(d.time), m: d.side === 'buy'});
+  };
+  ws.onclose = () => { if (ws === side) reconnectSide(); };
+}
+function reconnectSide() {
+  const old = side;
+  side = null;
+  try { old?.close(); } catch {}
+  setTimeout(connectSide, sideRetry); sideRetry = Math.min(sideRetry * 2, 60e3);
+}
+/** La crypto affichée reçoit-elle ses prix en direct ? */
+const flowing = () => (COINS[S.coin].coinbase ? !!side && !!market[S.coin].price && Date.now() - sideLast < 10e3 : live);
+
 // --- Affichage --------------------------------------------------------------------------------
 const $ = (id) => document.getElementById(id);
 const nf = (d) => new Intl.NumberFormat('fr-FR', {minimumFractionDigits: d, maximumFractionDigits: d});
 const N0 = nf(0), N1 = nf(1), N2 = nf(2);
-const money = (x) => N2.format(x);
+const F = [0, 1, 2, 3, 4, 5, 6, 7].map(nf);
+const money = (x) => F[Math.abs(x) >= 1 || !x ? 2 : Math.abs(x) >= 0.1 ? 4 : 5].format(x);  // une crypto à 0,04 a besoin de plus de chiffres
+const millions = (x) => `${(x >= 1e7 ? N0 : N1).format(x / 1e6)} million${x >= 2e6 ? 's' : ''}`;
 const signed = (x, f = N2) => (x > 0 ? '+' : x < 0 ? '−' : '') + f.format(Math.abs(x));
 const tone = (x) => (x > 0 ? 'up' : x < 0 ? 'down' : 'dim');
 const time = (t, o = {hour: '2-digit', minute: '2-digit', second: '2-digit'}) => new Date(t).toLocaleTimeString('fr-FR', o);
@@ -418,13 +518,13 @@ const C = Object.fromEntries(['bg', 'raise', 'line', 'ink', 'dim', 'blue', 'sky'
 const dirty = {price: true, chart: true, open: true, log: true};
 
 for (const [c, {name}] of Object.entries(COINS)) {
-  const b = make('button', {id: 'coin-' + c}, make('span', {}, make('b', {textContent: c}), make('small', {className: 'dim', textContent: ' ' + name})), make('span', {className: 'n', textContent: '—'}), make('span', {className: 'dim'}, make('span'), make('small', {textContent: ' en 24 h'})), make('canvas'));
-  b.onclick = () => { S.coin = c; shown = ''; dirty.chart = dirty.price = true; $('why').hidden = true; save(); };
-  $('coins').append(b);
+  const b = make('button', {id: 'coin-' + c, className: 'tab'}, make('span', {}, make('b', {textContent: c}), make('small', {className: 'dim', textContent: ' ' + name})), make('span', {className: 'n', textContent: '—'}), make('span', {className: 'dim'}, make('span'), make('small', {textContent: ' en 24 h'})), make('canvas'));
+  b.onclick = () => { S.coin = c; shown = ''; dirty.chart = dirty.price = true; $('why').hidden = true; save(); need(); };
+  $(COINS[c].watch ? 'watch' : 'coins').append(b);
 }
 for (const [f, [label]] of Object.entries(FRAMES)) {
   const b = make('button', {textContent: label, id: 'frame-' + f});
-  b.onclick = () => { S.frame = f; dirty.chart = true; save(); };
+  b.onclick = () => { S.frame = f; dirty.chart = true; save(); need(); };
   $('frames').append(b);
 }
 for (const r of RULES) {
@@ -433,6 +533,8 @@ for (const r of RULES) {
   sw.onclick = () => { S.on[r.id] = !S.on[r.id]; say(`Règle ${S.on[r.id] ? 'allumée' : 'éteinte'} : ${r.name.toLowerCase()}`); dirty.price = true; };
   $('rules').append(make('li', {id: 'rule-' + r.id}, sw, make('div', {}, make('h2', {textContent: r.name}), make('p', {textContent: r.text}), make('div', {className: 'bar'}, make('i')), make('p', {className: 'now'}))));
 }
+const GAUGES = {move: 'Mouvement en 24 h', volume: `Échanges 24 h (alerte : ${VOLUME} fois)`, high: 'Plus haut de 90 jours', low: 'Plus bas de 90 jours'};
+for (const [k, label] of Object.entries(GAUGES)) $('gauges').append(make('div', {className: 'limit', id: 'gauge-' + k}, make('span', {className: 'dim', textContent: label}), make('span', {className: 'n', textContent: '—'}), make('span', {className: 'bar'}, make('i'))));
 const stopPct = () => +document.querySelector('[name=stop]:checked').value / 100;
 const distance = () => market[S.coin].price * (1 + SLIP) * stopPct();
 $('buy').onclick = () => { const no = buy(S.coin, distance()); $('why').hidden = !no; put($('why'), no || ''); };
@@ -468,7 +570,8 @@ $('chart').onpointermove = (e) => { hover = e.offsetX; dirty.chart = true; };
 $('chart').onpointerleave = () => { hover = null; dirty.chart = true; };
 function drawChart() {
   const [g, w, h] = pen($('chart')), m = market[S.coin], a = m.candles[S.frame];
-  if (!a?.length || w < 50) return;
+  if (w < 50) return;
+  if (!a?.length) { g.font = `14px ${css('--ui')}`; g.fillStyle = C.dim; g.fillText('Chargement des bougies…', 24, 40); return; }
   const axis = 78, foot = 26, W = w - axis, H = h - foot, step = W < 500 ? 7 : 9, n = Math.min(a.length, Math.floor((W - 24) / step)), seen = a.slice(-n);
   const mine = S.open.filter((t) => t.coin === S.coin);
   let lo = Math.min(...seen.map((c) => c.l)), hi = Math.max(...seen.map((c) => c.h));
@@ -479,10 +582,11 @@ function drawChart() {
   g.font = `13px ${css('--ui')}`; g.textBaseline = 'middle'; g.lineWidth = 1;
   const marks = [...mine.flatMap((t) => [t.stop, t.buy]), m.price].filter((v) => v > lo && v < hi).map(y), wide = mine.length ? 34 : 20;
   const raw = (hi - lo) / 5, mag = 10 ** Math.floor(Math.log10(raw)), tick = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((k) => k >= raw);
+  const places = F.findIndex((_, d) => Math.abs(tick * 10 ** d - Math.round(tick * 10 ** d)) < 1e-6);
   for (let v = Math.ceil(lo / tick) * tick; v < hi; v += tick) {
     g.strokeStyle = C.line; g.globalAlpha = 0.55; g.beginPath(); g.moveTo(24, Math.round(y(v)) + 0.5); g.lineTo(W, Math.round(y(v)) + 0.5); g.stroke(); g.globalAlpha = 1;
     if (marks.some((k) => Math.abs(k - y(v)) < wide)) continue;
-    g.fillStyle = C.dim; g.textAlign = 'left'; g.fillText(tick >= 1 ? N0.format(v) : N2.format(v), W + 10, y(v));
+    g.fillStyle = C.dim; g.textAlign = 'left'; g.fillText(F[places].format(v), W + 10, y(v));
   }
   const every = Math.ceil(96 / step);
   g.textAlign = 'center'; g.fillStyle = C.dim;
@@ -497,7 +601,7 @@ function drawChart() {
     if (!out) { g.strokeStyle = color; g.setLineDash(dash); g.beginPath(); g.moveTo(24, y(v)); g.lineTo(W, y(v)); g.stroke(); g.setLineDash([]); }
     if (!pills.some((p) => p.text === text + out && out)) pills.push({y: out === ' ↓' ? H - 11 : out ? 20 : y(v), color, text: text + out});
   };
-  if (m.price) mark(m.price, C.ink, m.price >= 1000 ? N0.format(m.price) : N2.format(m.price), [2, 3]);
+  if (m.price) mark(m.price, C.ink, m.price >= 1000 ? N0.format(m.price) : money(m.price), [2, 3]);
   for (const t of mine) { mark(t.buy, C.sky, 'Achat'); mark(t.stop, C.down, 'Stop'); }
   const [first, ...others] = pills, under = others.filter((p) => p.y >= first.y).sort((p, q) => p.y - q.y), over = others.filter((p) => p.y < first.y).sort((p, q) => q.y - p.y);
   under.reduce((prev, p) => (p.y = Math.max(p.y, prev + 24)), first?.y); over.reduce((prev, p) => (p.y = Math.min(p.y, prev - 24)), first?.y);  // aucune étiquette n'en cache une autre
@@ -551,6 +655,20 @@ function showPrice() {
   shown = text; m.before = m.price;
   document.title = `${S.coin} ${text}, en direct`;
 }
+function showWatch() {
+  const {name, text, risk, move, coinbase} = COINS[S.coin], m = market[S.coin], days = m.candles['1d'];
+  put($('watchtitle'), name); put($('watchtext'), text); put($('watchrisk'), risk);
+  $('watchlink').href = `https://www.tradingview.com/chart/?symbol=${coinbase ? `COINBASE:${S.coin}USD` : `BINANCE:${S.coin}USDT`}`;
+  const all = m.price && m.day && days?.length > 30 ? gauges(S.coin, m, levels(days)) : null;
+  put($('gauge-move').firstChild, `Mouvement 24 h (alerte : ${move}\u00a0%)`);
+  const far = (x) => (x.hit ? 'dépassé' : `encore ${N1.format(x.value)}\u00a0%`), say = {move: (x) => `${signed(x.value, N1)}\u00a0%`, volume: (x) => `${N1.format(x.value)} fois`, high: far, low: far};
+  for (const k of Object.keys(GAUGES)) {
+    const x = all?.[k], row = $('gauge-' + k), [, value, bar] = row.children;
+    put(value, x ? say[k](x) : '—');
+    row.className = x?.hit ? 'limit hit' : 'limit';  // alerte atteinte : barre pleine et blanche
+    bar.firstChild.style.width = (!x ? 0 : x.hit ? 1 : Math.max(0, Math.min(1, x.near))) * 100 + '%'; bar.firstChild.style.background = x?.hit ? C.ink : C.sky;
+  }
+}
 function showOpen() {
   const body = $('open').tBodies[0];
   $('open').hidden = !S.open.length; $('noopen').hidden = !!S.open.length;
@@ -580,8 +698,12 @@ function show() {
   for (const f of Object.keys(FRAMES)) $('frame-' + f).setAttribute('aria-pressed', f === S.frame);
   if (m.day) {
     const ch = (m.price / m.day - 1) * 100;
-    $('facts').replaceChildren(make('b', {className: tone(ch), textContent: `${signed(ch)} % en 24 h`}), make('span', {textContent: `plus haut ${money(m.high)}`}), make('span', {textContent: `plus bas ${money(m.low)}`}), make('span', {textContent: `${N0.format(m.volume / 1e6)} millions échangés`}));
-  }
+    $('facts').replaceChildren(make('b', {className: tone(ch), textContent: `${signed(ch)} % en 24 h`}), make('span', {textContent: `plus haut ${money(m.high)}`}), make('span', {textContent: `plus bas ${money(m.low)}`}), make('span', {textContent: `${millions(m.volume)} échangés`}));
+  } else $('facts').replaceChildren();
+  put($('unit'), COINS[S.coin].coinbase ? 'USD' : 'USDT');
+  const watch = COINS[S.coin].watch;
+  $('watchbox').hidden = !watch; $('buybox').hidden = !!watch;
+  if (watch) showWatch();
   if (live) checkDay();
   const begin = S.day.start ?? cap, today = cap - begin, loss = Math.max(0, -today / begin);
   put($('capital'), live || !S.open.length ? money(cap) : '—');  // sans prix en direct, la valeur des trades est inconnue
@@ -628,9 +750,10 @@ function second() {
   const t = now();
   put($('clock'), time(t));
   if (socket && Date.now() - last > 10e3) reconnect();  // plus rien depuis 10 secondes
+  if (side && Date.now() - sideLast > 10e3) reconnectSide();
   const delay = Math.round([...delays].sort((a, b) => a - b)[delays.length >> 1] ?? 0);
-  $('status').className = live ? 'live' : retry > 1000 ? 'off' : '';
-  put($('state'), other ? 'Déjà ouvert dans un autre onglet' : live ? `En direct, reçu en ${delay > 0 && delay < 5000 ? N0.format(delay) + ' ms' : 'moins d’une seconde'}` : retry > 1000 ? 'Coupé, reconnexion…' : 'Connexion à Binance…');
+  $('status').className = flowing() ? 'live' : COINS[S.coin].coinbase ? (sideRetry > 1000 ? 'off' : '') : retry > 1000 ? 'off' : '';
+  put($('state'), other ? 'Déjà ouvert dans un autre onglet' : COINS[S.coin].coinbase ? (flowing() ? 'En direct de Coinbase' : sideRetry > 1000 ? 'Coinbase coupé, reconnexion…' : 'Connexion à Coinbase…') : live ? `En direct, reçu en ${delay > 0 && delay < 5000 ? N0.format(delay) + ' ms' : 'moins d’une seconde'}` : retry > 1000 ? 'Coupé, reconnexion…' : 'Connexion à Binance…');
   if (live && !other) {
     S.seen = last + shift;  // heure du dernier prix reçu : la suite sera rattrapée après une coupure
     if (!S.curve.length || t - S.curve.at(-1)[0] >= MIN) { S.curve.push([t, capital()]); if (S.curve.length > 1500) S.curve.shift(); }
@@ -660,11 +783,11 @@ function claim() {
 }
 addEventListener('pagehide', () => { if (!other) { save(); try { localStorage.removeItem(KEY + '-onglet'); } catch {} } });
 
-globalThis.panneau = {get S() { return S; }, market, RULES, size, signal, plan, buy, sell, guard, decide, capital, catchUp, checkDay, refusal, onTrade, onCandle, get live() { return live; }, set live(v) { live = v; }, now};
+globalThis.panneau = {get S() { return S; }, market, RULES, COINS, gauges, levels, size, signal, plan, buy, sell, guard, decide, capital, catchUp, checkDay, refusal, onTrade, onCandle, get live() { return live; }, set live(v) { live = v; }, now};
 claim(); setInterval(claim, 1000); setInterval(awake, 2000);
 showLog(); second(); setInterval(second, 1000);
 new ResizeObserver(() => { dirty.chart = true; }).observe($('chartbox'));
-if (!location.hash.includes('essai')) connect();
+if (!location.hash.includes('essai')) { connect(); connectSide(); }
 requestAnimationFrame(frame);
 }
 </script>
