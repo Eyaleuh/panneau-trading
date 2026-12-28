@@ -1,0 +1,30 @@
+name: Essai des sources
+on:
+  push:
+    branches: [essai-sources]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - run: |
+          python3 - <<'P'
+          import json, time, urllib.request as u, urllib.error as e
+          def get(x):
+              t=time.time()
+              try:
+                  r=u.urlopen(u.Request(x,headers={'User-Agent':'panneau-trading/1.0','Accept':'application/json'}),timeout=15); return r.status, json.load(r), round(time.time()-t,1)
+              except e.HTTPError as x: return x.code, None, round(time.time()-t,1)
+              except Exception as x: return type(x).__name__, None, round(time.time()-t,1)
+          G='https://api.geckoterminal.com/api/v2/networks/solana/'
+          s,d,t=get(G+'trending_pools?duration=1h&page=1'); print('tendances',s,t, len(d['data']) if d else '')
+          codes=[]
+          pools=[p['attributes']['address'] for p in d['data']] if d else []
+          for i,p in enumerate((pools*2)[:28]):
+              s,o,t=get(G+f'pools/{p}/ohlcv/minute?aggregate=1&limit=1000&currency=usd'); codes.append(s); time.sleep(2.1)
+          print('bougies', codes)
+          for x in ('https://api.dexscreener.com/token-profiles/latest/v1','https://api.dexscreener.com/latest/dex/search?q=pump','https://api.rugcheck.xyz/v1/stats/new_tokens'):
+              s,o,t=get(x); print(x.split('/')[2],s,t)
+          P
