@@ -218,6 +218,8 @@
     floor.show({ F: v.F, aims: v.aims, market: v.market, pick, held: v.open.map((o) => ({ id: o.id, c: o.p.c, r: o.r, text: nb(pct(o.r)) })) });
     put('coins', N0.format(Object.keys(v.s.ticks).length));
   }
+  if (IDS.includes(location.hash.slice(1))) choose(location.hash.slice(1));                 // ouverte depuis la page de tous les robots
+  addEventListener('hashchange', () => { const id = location.hash.slice(1); if (IDS.includes(id) && id !== pick) choose(id); });
   let drawn = 0;
   setInterval(() => {
     const now = Date.now(), time = live.time();

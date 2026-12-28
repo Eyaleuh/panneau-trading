@@ -59,14 +59,15 @@ main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding
 @media(max-width:760px){header{padding:12px 14px;gap:10px 12px}nav{order:5;flex-basis:100%}nav a{flex:1 1 auto;padding:0 8px}#rewind{order:6;flex:1;text-align:center}#status{order:7;margin-left:0;flex-basis:100%}#clock{margin-left:auto}main{grid-template-columns:minmax(0,1fr);padding:0 12px 20px}#past{order:1}#list{order:2}.know{order:3}.holding #hold{order:-1}#stage,#alarm{order:-2}.notes{grid-template-columns:minmax(0,1fr)}.replaying .badge.again{display:none}#picked{min-height:88px;align-content:start}
 #stage{border-radius:24px}#say{min-height:46px}#coins li{grid-template-columns:70px minmax(0,1fr) 98px 62px;gap:8px}#log b,#log p{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){#strip .panique{animation:none}}
-@media(max-width:400px){nav{flex:1 1 100%}nav a{flex:1 1 auto;padding:0 5px;font-size:14px}}@media(max-width:350px){nav a{padding:0 3px;font-size:13.5px}}
+nav .s{display:none}@media(max-width:760px){nav .l{display:none}nav .s{display:inline}}
+@media(max-width:400px){nav{flex:1 1 100%}nav a{flex:1 1 auto;padding:0 5px;font-size:14px}}@media(max-width:350px){nav a{padding:0 3px;font-size:13px;min-width:44px}}
 </style>
 </head>
 <body>
 <header>
   <h1 class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 8V3" stroke="#123527" stroke-width="2.6" stroke-linecap="round"/><rect x="3" y="8" width="28" height="21" rx="8" fill="#123527"/><rect x="9" y="14" width="6" height="8" rx="3" fill="#ffe9b8"/><rect x="19" y="14" width="6" height="8" rx="3" fill="#ffe9b8"/></svg>Robot de panique</h1>
   <span class="badge" title="Argent fictif, vrais prix">SIMULATION</span><span class="badge again">REPLAY</span>
-  <nav aria-label="Pages"><a href="./">Trading</a><a href="memecoins.html">Memecoins neufs</a><a href="panique.html" aria-current="page">Panique</a><a href="arene.html">Arène</a></nav>
+  <nav aria-label="Pages"><a href="robots.html">Tous</a><a href="./">Trading</a><a href="memecoins.html"><span class="l">Memecoins neufs</span><span class="s">Neufs</span></a><a href="panique.html" aria-current="page">Panique</a><a href="arene.html">Arène</a></nav>
   <button id="rewind">Revoir une panique</button>
   <p id="status" role="status"><i></i><span id="state">Connexion…</span><span class="m dim" id="clock"></span></p>
 </header>
