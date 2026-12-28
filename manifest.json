@@ -1,7 +1,7 @@
 {
  "name": "Trading en direct",
  "short_name": "Trading en direct",
- "description": "Panneau de trading en temps réel, en argent fictif. Vrais prix publics de Binance et de Coinbase, aucune clé, aucun ordre réel.",
+ "description": "Panneau de trading en temps réel, en argent fictif. Vrais prix publics, aucune clé, aucun ordre réel.",
  "lang": "fr",
  "start_url": "./",
  "display": "standalone",

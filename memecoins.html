@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Memecoins, en direct</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0e18">
+<meta name="robots" content="noindex, nofollow">
+<!-- La page lit des prix publics et rien d'autre : ni compte, ni portefeuille, ni clé, ni ordre réel. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://cdn.dexscreener.com; manifest-src 'self'; connect-src https://solana-rpc.publicnode.com wss://solana-rpc.publicnode.com wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://api.rugcheck.xyz https://data-api.binance.vision; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233a48ff'/%3E%3Cpath d='M9 7v18M9 12v8M16 5v20M16 9v10M23 9v17M23 13v8' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0d0e18;--raise:#151727;--line:#282b43;--ink:#eef0fb;--dim:#9fa5c4;--blue:#3a48ff;--sky:#a3acff;--up:#3fd6a4;--down:#ff7a6d;
+--num:"Source Serif 4",Georgia,"Times New Roman",serif;--ui:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--ui);overflow-x:clip;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}
+h1{font:500 22px/1.2 var(--num)}h2{font-size:15px;font-weight:600;line-height:1.3}h3{font-size:15px;font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:var(--sky)}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+canvas{display:block;width:100%}
+.n{font-family:var(--num);font-weight:500;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+.dim{color:var(--dim)}.up{color:var(--up)}.down{color:var(--down)}
+.pad{padding:20px 24px}.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 18px}
+.ghost{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);font-weight:500}.ghost:hover{border-color:var(--down);color:var(--down)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:max(14px,env(safe-area-inset-top)) 24px 14px;border-bottom:1px solid var(--line)}
+header nav{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+header nav a{display:grid;place-items:center;min-height:44px;padding:0 16px;color:var(--dim);text-decoration:none}header nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:600}
+#status{display:flex;align-items:center;gap:9px;margin-left:auto}
+#dot{width:9px;height:9px;border-radius:50%;background:var(--dim);flex:none}#status.live #dot{background:var(--up)}#status.off #dot{background:var(--down)}
+
+#pocket{display:grid;grid-template-columns:minmax(0,1fr) 348px;border-bottom:1px solid var(--line)}
+#pocket>:first-child{border-right:1px solid var(--line)}
+#value{font-size:clamp(44px,7vw,76px);line-height:1.05;letter-spacing:-.01em}
+#curve{height:150px;margin-top:10px}
+.key{display:inline-flex;align-items:center;gap:8px}.key::before{content:"";width:16px;height:3px;border-radius:2px;background:var(--c)}
+.limit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin-top:14px}
+.bar{grid-column:1/-1;height:5px;border-radius:3px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--sky);transition:width .4s}
+.pips{display:flex;gap:6px}.pips i{width:22px;height:9px;border-radius:2px;background:var(--line)}.pips i.on{background:var(--sky)}
+
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1px;border-block:1px solid var(--line);overflow:hidden}
+.card{outline:1px solid var(--line);padding:16px 20px 18px;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:2px 12px;align-items:center;align-content:start}
+.card.held{background:var(--raise)}
+.logo{grid-row:1/3;width:40px;height:40px;border-radius:50%;background:var(--raise);display:grid;place-items:center;overflow:hidden;font-weight:600;color:var(--sky)}.logo img{width:100%;height:100%;object-fit:cover}
+.card small{color:var(--dim);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card>.n{font-size:21px;text-align:right}
+.card canvas{grid-column:1/-1;height:64px;margin:10px 0 8px}
+.chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}.chips li{color:var(--dim)}.chips li::before{content:"· ";font-weight:600}.chips .ok::before{content:"✓ ";color:var(--up)}.chips .no{color:var(--down)}.chips .no::before{content:"✕ "}
+.card .bar{height:7px;margin-top:10px}.card .bar i{background:var(--blue)}.card.ready .bar i{background:var(--up)}
+.say{grid-column:1/-1;margin-top:4px;font-size:13px;color:var(--dim);min-height:40px}
+.empty{background:var(--bg);padding:28px 24px;grid-column:1/-1;color:var(--dim)}
+
+#desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-bottom:1px solid var(--line)}#desk>:first-child,#life>:first-child{border-right:1px solid var(--line)}
+.who{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.who button{min-height:44px;padding:0 14px;color:var(--dim)}.who [aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.list{margin-top:8px;max-height:420px;overflow-y:auto}.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;padding:10px 0;border-bottom:1px solid var(--line)}.list li>*{overflow:hidden;text-overflow:ellipsis}.list .n{font-size:18px;text-align:right}.list small{color:var(--dim);font-size:13px}.list li :nth-child(even){text-align:right}.list li.none{display:block;border:0}
+#life{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#births li{grid-template-columns:70px minmax(0,1fr) auto;animation:born .8s ease-out both}@keyframes born{from{background:var(--blue)}to{background:transparent}}#births li *{white-space:nowrap;text-align:left}
+#journal li{grid-template-columns:70px minmax(0,1fr) auto}#journal li>*{text-align:left}#journal li>.n:last-child{text-align:right}
+footer{border-top:1px solid var(--line)}footer p{max-width:76ch;margin-top:8px;color:var(--dim)}
+@media(max-width:900px){#pocket,#desk,#life{grid-template-columns:minmax(0,1fr)}#pocket>:first-child,#desk>:first-child,#life>:first-child{border-right:0;border-bottom:1px solid var(--line)}}
+@media(max-width:640px){.pad,header{padding-left:16px;padding-right:16px}#status{margin-left:0}#cards{grid-template-columns:minmax(0,1fr)}.card{padding:14px 16px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Memecoins, en direct</h1>
+  <nav aria-label="Pages"><a href="./">BTC, ETH, SOL</a><a href="memecoins.html" aria-current="page">Memecoins</a></nav>
+  <p id="status" role="status"><span id="dot"></span><span id="state">Connexion…</span></p>
+  <p class="n" id="sol"></p>
+</header>
+
+<section id="pocket">
+  <div class="pad">
+    <div class="row"><h2>Poche en argent fictif</h2><p><span class="key" style="--c:var(--sky)">la règle</span> &nbsp; <span class="key dim" style="--c:var(--dim)">achats au hasard</span></p></div>
+    <p class="n" id="value">1 000,00 $</p>
+    <p id="change" class="dim"></p>
+    <canvas id="curve" role="img" aria-label="Valeur de la poche : la règle, comparée à des achats au hasard"></canvas>
+  </div>
+  <div class="pad">
+    <h2>Limites</h2>
+    <div class="limit"><span>Achats ouverts</span><span class="pips" id="pips"></span></div>
+    <div class="limit"><span>Perte aujourd'hui, pause à 10 %</span><span class="n" id="day"></span><span class="bar"><i id="daybar"></i></span></div>
+    <div class="limit"><span>Perte totale, gel à 50 %</span><span class="n" id="all"></span><span class="bar"><i id="allbar"></i></span></div>
+    <p id="why" class="down" style="margin-top:12px" hidden></p>
+    <p class="dim" id="score" style="margin:14px 0"></p>
+    <button class="ghost" id="reset">Recommencer à 1 000 $</button>
+  </div>
+</section>
+
+<div class="pad row"><h2>À l'examen</h2><p class="dim" id="count">Recherche des memecoins qui bougent…</p></div>
+<section id="cards" aria-label="Memecoins à l'examen"><p class="empty">Les premiers memecoins arrivent dans quelques secondes.</p></section>
+
+<section id="desk">
+  <div class="pad"><div class="row"><h2>Achats ouverts</h2><div class="who" role="group" aria-label="Compte affiché"><button data-who="rule" aria-pressed="true">La règle</button><button data-who="luck" aria-pressed="false">Au hasard</button></div></div><ul class="list" id="open"></ul></div>
+  <div class="pad"><h2>Ventes</h2><ul class="list" id="done"></ul></div>
+</section>
+<section id="life">
+  <div class="pad"><div class="row"><h2>Naissances sur pump.fun</h2><p class="dim" id="born">en attente…</p></div><ul class="list" id="births"></ul></div>
+  <div class="pad"><h2>Journal</h2><ul class="list" id="journal"></ul></div>
+</section>
+<footer class="pad">
+  <h2>À savoir</h2>
+  <p><b>Tout est fictif.</b> Les prix sont vrais, lus en direct sur la blockchain Solana, mais rien n'est acheté. La page n'a ni portefeuille, ni clé.</p>
+  <p><b>La règle n'est pas prouvée.</b> Elle achète 20 $ d'un memecoin qui passe les six contrôles et monte d'au moins 5 % en 3 minutes. Elle vend dès qu'il perd 25 % depuis son plus haut, ou après 2 heures. À chaque achat, un témoin achète au hasard : si la règle ne fait pas mieux que lui, elle ne vaut rien.</p>
+  <p><b>Les frais comptent beaucoup.</b> Acheter puis revendre coûte environ 6 %. Un achat s'affiche donc tout de suite en perte.</p>
+  <p><b>Page fermée :</b> la poche ne cherche plus d'achats. À la réouverture, elle rejoue les minutes manquées pour ses achats ouverts, et les vend au bon moment si besoin.</p>
+</footer>
+
+<script src="memes.js"></script>
+<script>
+'use strict';
+const M = window.Memes, {MIN, HOUR, RULE, LIMITS} = M, KEY = 'poche-memecoins-v1', TRACK = 16;
+const GECKO = 'https://api.geckoterminal.com/api/v2/networks/solana/', DEX = 'https://api.dexscreener.com/tokens/v1/solana/', RUG = 'https://api.rugcheck.xyz/v1/tokens/', RPC = 'https://solana-rpc.publicnode.com';
+const WSOL = 'So11111111111111111111111111111111111111112', PAMM = 'pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA', KEYLIKE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const $ = (id) => document.getElementById(id), put = (el, text) => { if (el.textContent !== String(text)) el.textContent = text; };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const N2 = new Intl.NumberFormat('fr-FR', {minimumFractionDigits: 2, maximumFractionDigits: 2}), usd = (x) => `${N2.format(x)} $`, signed = (x) => `${x > 0 ? '+' : ''}${usd(x)}`;
+const time = (t) => new Date(t).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+const S = {sol: 0, solAt: 0, coins: new Map(), nursery: new Map(), births: 0, grads: 0, since: Date.now(), ws: null, slotAt: 0, sent: 0, ready: false, leader: false, who: 'rule', swaps: 0, state: load()};
+
+// --- Mémoire --------------------------------------------------------------------------------------
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 1 && s.rule?.cash >= 0 && s.luck?.cash >= 0) return s; } catch { /* mémoire illisible : on repart de zéro */ }
+  return M.fresh(Date.now());
+}
+let savedAt = 0;
+function save(force) {
+  if (!S.leader || (!force && Date.now() - savedAt < 5000)) return;
+  try { localStorage.setItem(KEY, JSON.stringify(S.state)); savedAt = Date.now(); } catch { put($('why'), 'Le navigateur refuse d\'enregistrer la poche.'); $('why').hidden = false; }
+}
+
+// --- Demandes simples ------------------------------------------------------------------------------
+async function get(url, options) {
+  try { const r = await fetch(url, {cache: 'no-store', signal: AbortSignal.timeout(12000), ...options}); return r.ok ? await r.json() : null; } catch { return null; }  // refus ou panne : on réessaiera
+}
+const rpc = (method, params) => get(RPC, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({jsonrpc: '2.0', id: 1, method, params})});
+const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+const amount = (b64) => { const u = bytes(b64); return Number(new DataView(u.buffer).getBigUint64(64, true)); };
+const ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+function base58(u) { let n = 0n, s = ''; for (const b of u) n = n * 256n + BigInt(b); while (n > 0n) { s = ALPHABET[Number(n % 58n)] + s; n /= 58n; } for (const b of u) { if (b) break; s = '1' + s; } return s; }
+
+// --- Trouver les memecoins qui bougent -------------------------------------------------------------
+/** Ajoute ou complète un memecoin. Seules les paires PumpSwap contre du SOL sont suivies. */
+function meet(mint, pool, more) {
+  if (!KEYLIKE.test(mint) || !KEYLIKE.test(pool) || mint === WSOL) return;
+  const c = S.coins.get(mint) ?? {mint, pool, sym: '?', name: '', B: 0, Q: 0, live: false, from: 0, tape: [], stats: null, safe: null, got: {B: 0, Q: 0}, slot: {B: 0, Q: 0}, next: {}, seen: Date.now()};
+  if (c.pool !== pool && c.vaults) return;  // déjà suivi sur une autre caisse
+  Object.assign(c, more, {pool}); S.coins.set(mint, c);
+}
+const WINDOWS = ['5m&page=1', '1h&page=1', '5m&page=2'];
+async function discover() {
+  for (let i = 0; ; i++) {
+    const d = await get(`${GECKO}trending_pools?duration=${WINDOWS[i % 3]}&include=base_token`);
+    for (const p of d?.data ?? []) {
+      const a = p.attributes, h = a.transactions?.h1 ?? {};
+      if (p.relationships?.dex?.data?.id !== 'pumpswap') continue;
+      meet(String(p.relationships.base_token.data.id).replace(/^solana_/, ''), a.address, {sym: String(a.name).split(' / ')[0].slice(0, 24), born: Date.parse(a.pool_created_at),
+        stats: {volume: +a.volume_usd.h1 || 0, swaps: (h.buys || 0) + (h.sells || 0), hot: (+a.volume_usd.m5 || 0) * 12, pool: +a.reserve_in_usd || 0}});
+    }
+    if (!d) i--;
+    await wait(d ? 25000 : 6000);
+  }
+}
+async function refresh() {  // DexScreener : chiffres de l'heure, nom, logo ; jusqu'à 30 memecoins par demande
+  for (;;) {
+    const now = Date.now(), young = [...S.nursery].filter(([, t]) => now - t > 12 * MIN).slice(0, 30).map(([m]) => m);
+    for (const list of [[...S.coins.values()].sort((a, b) => rank(b) - rank(a)).slice(0, 30).map((c) => c.mint), young]) {
+      if (!list.length) continue;
+      const d = await get(DEX + list.join(','));
+      for (const x of Array.isArray(d) ? d : []) {
+        if (x.dexId !== 'pumpswap' || x.quoteToken?.address !== WSOL) continue;
+        const c = S.coins.get(x.baseToken.address), pool = x.liquidity?.usd || 0;
+        if (c ? c.pool !== x.pairAddress : pool < RULE.pool / 2) continue;
+        const h = x.txns?.h1 ?? {}, img = String(x.info?.imageUrl ?? '');
+        meet(x.baseToken.address, x.pairAddress, {sym: String(x.baseToken.symbol).slice(0, 24), name: String(x.baseToken.name).slice(0, 60), born: x.pairCreatedAt, img: img.startsWith('https://cdn.dexscreener.com/') ? img : '',
+          stats: {volume: x.volume?.h1 || 0, swaps: (h.buys || 0) + (h.sells || 0), hot: (x.volume?.m5 || 0) * 12, pool}, asked: now});
+      }
+      if (d && list === young) for (const m of young) S.nursery.delete(m);
+    }
+    for (const [m, c] of S.coins) if (!c.vaults && now - c.seen > 30 * MIN) S.coins.delete(m);
+    await wait(S.coins.size ? 30000 : 1500);
+  }
+}
+const FR = {'Mint Authority still enabled': 'on peut encore en créer', 'Freeze Authority still enabled': 'on peut bloquer ta vente', 'Copycat token': 'copie d\'un autre', 'Low Liquidity': 'caisse trop petite', 'Large Amount of LP Unlocked': 'caisse non verrouillée',
+  'Single holder ownership': 'un seul gros porteur', 'High holder concentration': 'trop peu de porteurs', 'Top 10 holders high ownership': '10 porteurs en ont trop', 'High ownership': 'porteurs trop gros', 'Creator history of rugged tokens': 'créateur déjà pris à voler', 'Mutable metadata': 'nom modifiable'};
+async function inspect() {  // RugCheck : un memecoin à la fois, relu toutes les 10 minutes
+  for (;;) {
+    const c = [...S.coins.values()].filter((x) => x.vaults && !(Date.now() - (x.checked ?? 0) < (x.safe ? 10 * MIN : 20000))).sort((a, b) => (a.checked ?? 0) - (b.checked ?? 0))[0];
+    if (c) {
+      c.checked = Date.now(); const d = await get(`${RUG}${c.mint}/report/summary`);
+      if (d && Number.isFinite(d.score_normalised)) c.safe = {score: d.score_normalised, locked: Number(d.lpLockedPct) || 0, dangers: (d.risks ?? []).filter((r) => r.level === 'danger').map((r) => FR[r.name] ?? String(r.name).slice(0, 60))};
+    }
+    await wait(1200);
+  }
+}
+async function dollars() { for (;;) { const d = await get('https://data-api.binance.vision/api/v3/ticker/price?symbol=SOLUSDT'); if (d?.price > 0) { S.sol = +d.price; S.solAt = Date.now(); } await wait(5000); } }
+function births() {  // PumpPortal : chaque création, et chaque « diplôme » (arrivée sur le marché ouvert)
+  let ws; const again = () => setTimeout(births, 5000);
+  try { ws = new WebSocket('wss://pumpportal.fun/api/data'); } catch { return again(); }
+  ws.onopen = () => { for (const method of ['subscribeNewToken', 'subscribeMigration']) ws.send(JSON.stringify({method})); };
+  ws.onclose = again;
+  ws.onmessage = (m) => {
+    let d; try { d = JSON.parse(m.data); } catch { return; }
+    if (d.txType === 'migrate' && KEYLIKE.test(d.mint)) { S.grads++; S.nursery.set(d.mint, Date.now()); if (S.nursery.size > 400) S.nursery.delete(S.nursery.keys().next().value); }
+    if (d.txType !== 'create') return;
+    S.births++;
+    const li = el('li'); li.append(el('span', 'n dim', time(Date.now())), el('span', '', `${String(d.symbol ?? '?').slice(0, 20)}  ${String(d.name ?? '').slice(0, 40)}`), el('span', 'dim', `${N2.format(+d.solAmount || 0)} SOL du créateur`));
+    $('births').prepend(li); while ($('births').children.length > 40) $('births').lastChild.remove();
+  };
+}
+
+// --- Suivre les prix sur la blockchain --------------------------------------------------------------
+const held = () => new Set(['rule', 'luck'].flatMap((w) => [...S.state[w].open, ...S.state[w].orders].map((p) => p.mint)));
+function rank(c) {
+  const mine = held().has(c.mint) ? 1e12 : 0, age = Date.now() - c.born;
+  if (!mine && (!c.stats || age > RULE.old || age < RULE.young - 4 * MIN || c.stats.pool < RULE.pool * 0.7)) return -1;
+  return mine + (c.stats?.hot ?? 0) * (c.vaults ? 2 : 1) + (c.vaults && Date.now() - c.chosen < 6 * MIN ? 1e9 : 0);
+}
+async function choose() {
+  for (;;) {
+    for (const p of [...S.state.rule.open, ...S.state.luck.open]) if (!S.coins.has(p.mint)) meet(p.mint, p.pool, {sym: p.sym, born: p.t - HOUR});
+    const best = [...S.coins.values()].filter((c) => rank(c) >= 0).sort((a, b) => rank(b) - rank(a)).slice(0, TRACK);
+    for (const c of S.coins.values()) if (c.vaults && !best.includes(c)) drop(c);
+    const fresh = best.filter((c) => !c.vaults && !(Date.now() - c.failed < 60000)).slice(0, 10);
+    if (fresh.length) await open(fresh);
+    for (const c of S.coins.values()) if (c.vaults && !c.live && S.ws?.readyState === 1 && Date.now() - (c.asked2 ?? c.chosen) > 25000) {  // le relais n'a jamais répondu : on redemande, puis on laisse la place
+      c.asked2 = Date.now(); c.turns = (c.turns ?? 0) + 1;
+      if (c.turns > 4 && !held().has(c.mint)) { drop(c); c.failed = Date.now() + 5 * MIN; c.turns = 0; continue; }
+      for (const side of ['B', 'Q']) if (!c.subs[side]) queue.push({c, side, tries: 0});
+    }
+    await sync([...S.coins.values()].filter((c) => c.vaults));
+    await wait(8000);
+  }
+}
+/** Lit où sont les deux caisses (jetons et SOL) de chaque memecoin, dans son compte PumpSwap. */
+async function open(list) {
+  const d = await rpc('getMultipleAccounts', [list.map((c) => c.pool), {encoding: 'base64'}]);
+  list.forEach((c, i) => {
+    const a = d?.result?.value?.[i], u = a && bytes(a.data[0]), at = (n) => base58(u.slice(n, n + 32));
+    if (!u || a.owner !== PAMM || ![at(43), at(75)].includes(WSOL) || ![at(43), at(75)].includes(c.mint)) { c.failed = Date.now(); return; }
+    const flip = at(43) === WSOL; c.vaults = {B: at(flip ? 171 : 139), Q: at(flip ? 139 : 171)}; c.chosen = Date.now(); c.subs = {};
+    listen(c);
+  });
+}
+/** Relit toutes les caisses suivies : point de départ, puis contrôle régulier contre un message perdu. */
+async function sync(list) {
+  for (let i = 0; i < list.length; i += 5) {
+    const part = list.slice(i, i + 5), d = await rpc('getMultipleAccounts', [part.flatMap((c) => [c.vaults.B, c.vaults.Q]), {encoding: 'base64', commitment: 'processed'}]);
+    const slot = d?.result?.context?.slot ?? 0;
+    part.forEach((c, k) => { const [b, q] = [d?.result?.value?.[2 * k], d?.result?.value?.[2 * k + 1]]; if (b && q && c.vaults && slot >= Math.max(c.slot.B, c.slot.Q)) settle(c, amount(b.data[0]), amount(q.data[0]), slot); });
+    await wait(250);
+  }
+}
+function settle(c, B, Q, slot) {
+  const b = B / 1e6, q = Q / 1e9, now = Date.now(), dB = b - c.B, dQ = q - c.Q, first = !(c.B > 0);
+  c.slot = {B: slot, Q: slot}; c.got = {B: 0, Q: 0}; c.next = {}; clearTimeout(c.timer);
+  if (!dB && !dQ) return;
+  c.B = b; c.Q = q; if (first) { c.tape = [{t: now, p: M.price(c), q: 0}]; return; }
+  if (Math.abs(dQ) < 1e-4) return;
+  const swap = (dQ > 0) !== (dB > 0);  // achat ou vente ; sinon quelqu'un remplit ou vide la caisse
+  c.tape.push({t: now, p: M.price(c), q: swap ? dQ : 0}); if (swap) { S.swaps++; c.last = {t: now, q: dQ}; }
+  if (c.tape.length > 1500 || c.tape[0].t < now - 15 * MIN) c.tape = c.tape.filter((x) => x.t > now - 10 * MIN).slice(-1200);
+}
+/** Les deux caisses changent ensemble, mais arrivent en deux messages : on attend la paire. */
+function change(c, side, raw, slot) {
+  if (slot < c.slot[side]) return;
+  c.next[side] = raw; c.got[side]++; c.slot[side] = slot; clearTimeout(c.timer);
+  const done = () => settle(c, c.next.B ?? Math.round(c.B * 1e6), c.next.Q ?? Math.round(c.Q * 1e9), Math.max(c.slot.B, c.slot.Q));
+  if (c.got.B === c.got.Q && c.B > 0) done(); else c.timer = setTimeout(done, 400);
+}
+const asked = new Map(), subs = new Map(), queue = [];
+function connect() {
+  let ws; asked.clear(); subs.clear(); queue.length = 0;
+  try { ws = S.ws = new WebSocket(RPC.replace('https', 'wss')); } catch { return setTimeout(connect, 5000); }
+  S.slotAt = Date.now();
+  ws.onopen = () => { S.retry = 0; ws.send(JSON.stringify({jsonrpc: '2.0', id: 1, method: 'slotSubscribe'})); for (const c of S.coins.values()) if (c.vaults) { c.subs = {}; listen(c); } };
+  ws.onclose = () => { if (S.ws !== ws) return; for (const c of S.coins.values()) blind(c); S.retry = Math.min(6, (S.retry ?? 0) + 1); setTimeout(connect, 1000 * 2 ** (S.retry - 1)); };
+  ws.onmessage = (m) => {
+    if (S.ws !== ws) return;
+    const d = JSON.parse(m.data);
+    if (d.method === 'slotNotification') { S.slotAt = Date.now(); return; }
+    if (d.method === 'accountNotification') {
+      const s = subs.get(d.params.subscription), v = d.params.result; if (s?.c.vaults) change(s.c, s.side, amount(v.value.data[0]), v.context.slot);
+      return beat();
+    }
+    const a = asked.get(d.id); if (!a) return; asked.delete(d.id);
+    if (d.error) { S.refused = (S.refused ?? 0) + 1; if (a.c.vaults && a.tries < 6) setTimeout(() => a.c.vaults && queue.push({...a, tries: a.tries + 1}), 2500); return; }
+    if (!a.c.vaults) return queue.push({stop: d.result});
+    subs.set(d.result, a); a.c.subs[a.side] = d.result;
+    if (a.c.subs.B && a.c.subs.Q) { a.c.live = true; a.c.turns = 0; a.c.from = Date.now(); if (a.c.B > 0) a.c.tape.push({t: a.c.from, p: M.price(a.c), q: 0}); }
+  };
+}
+function listen(c) { for (const side of ['B', 'Q']) queue.push({c, side, tries: 0}); }
+function blind(c) { c.live = false; c.from = 0; c.subs = {}; }
+function drop(c) { for (const id of Object.values(c.subs ?? {})) { subs.delete(id); queue.push({stop: id}); } blind(c); c.vaults = null; c.B = c.Q = 0; c.tape = []; c.slot = {B: 0, Q: 0}; c.seen = Date.now(); }
+let nextId = 10;
+setInterval(() => {  // une demande toutes les 130 ms : au-delà, le relais refuse
+  if (S.ws?.readyState !== 1 || !queue.length) return;
+  const q = queue.shift(); if (!q.stop && !q.c.vaults) return;
+  const id = ++nextId; if (!q.stop) asked.set(id, q);
+  S.ws.send(JSON.stringify(q.stop ? {jsonrpc: '2.0', id, method: 'accountUnsubscribe', params: [q.stop]} : {jsonrpc: '2.0', id, method: 'accountSubscribe', params: [q.c.vaults[q.side], {encoding: 'base64', commitment: 'processed'}]}));
+}, 130);
+setInterval(() => { if (S.ws?.readyState === 1 && Date.now() - S.slotAt > 15000) S.ws.close(); }, 3000);  // connexion muette
+
+// --- Décider ----------------------------------------------------------------------------------------
+async function resume() {  // page rouverte : rejoue les minutes manquées des achats ouverts
+  for (const who of ['rule', 'luck']) for (const p of [...S.state[who].open]) {
+    let rows = null;
+    for (let i = 0; i < 12 && !rows; i++) { const d = await get(`${GECKO}pools/${p.pool}/ohlcv/minute?aggregate=1&limit=1000&currency=token`); rows = d?.data?.attributes?.ohlcv_list ?? null; if (!rows) await wait(5000); }
+    const rowsUp = (rows ?? []).map(([t, o, h, l, c]) => [t * 1000, o, h, l, c]).sort((a, b) => a[0] - b[0]);
+    const near = rowsUp.find((r) => r[0] >= p.t - 2 * MIN), k = near ? 10 ** Math.round(Math.log10(p.p0 / near[4])) : 1;  // même prix, à un nombre de décimales près
+    const scaled = rowsUp.map(([t, ...v]) => [t, ...v.map((x) => x * k)]);
+    M.catchUp(S.state, who, p, S.coins.get(p.mint), scaled, Date.now(), S.sol);
+  }
+}
+let last = 0, busy = false;
+async function beat() {
+  const now = Date.now();
+  if (!S.leader || busy || now - last < 1000 || now - S.solAt > 60000 || !(S.sol > 0)) return;
+  last = now;
+  if (now - S.state.seen > 90000 && (S.state.rule.open.length || S.state.luck.open.length)) { busy = true; put($('state'), 'Rattrapage des minutes manquées…'); try { await resume(); } finally { S.state.seen = Date.now(); busy = false; } return save(true); }
+  const before = S.state.log[0]; M.step(S.state, S.coins, now, S.sol); save(S.state.log[0] !== before);
+}
+setInterval(beat, 1000);
+
+// --- Afficher ----------------------------------------------------------------------------------------
+const cards = new Map();
+function draw(canvas, paint) {
+  const r = canvas.getBoundingClientRect(), k = Math.min(3, devicePixelRatio || 1); if (!r.width) return;
+  if (canvas.width !== Math.round(r.width * k) || canvas.height !== Math.round(r.height * k)) { canvas.width = Math.round(r.width * k); canvas.height = Math.round(r.height * k); }
+  const g = canvas.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, r.width, r.height); paint(g, r.width, r.height);
+}
+const COLOR = {up: '#3fd6a4', down: '#ff7a6d', sky: '#a3acff', dim: '#9fa5c4', line: '#282b43'};
+function line(g, pts, color, width = 2) { if (pts.length < 2) return; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.strokeStyle = color; g.lineWidth = width; g.lineJoin = 'round'; g.stroke(); }
+function card(c) {
+  let k = cards.get(c.mint); if (k) return k;
+  const root = el('article', 'card'), logo = el('span', 'logo'), name = el('h3'), move = el('p', 'n'), info = el('small'), cash = el('small'), canvas = el('canvas'), chips = el('ul', 'chips'), bar = el('span', 'bar'), fill = el('i'), say = el('p', 'say');
+  cash.style.textAlign = 'right'; bar.append(fill); root.append(logo, name, move, info, cash, canvas, chips, bar, say);
+  k = {root, logo, name, move, info, cash, canvas, chips, fill, say}; cards.set(c.mint, k); return k;
+}
+function paintCard(c, now) {
+  const k = card(c), list = M.checks(c, now, S.sol), g = M.signal(c, now), ok = list.every((x) => x.ok === true), mine = S.state.rule.open.find((p) => p.mint === c.mint), first = c.tape[0]?.p, move = first ? M.price(c) / first - 1 : 0;
+  if (k.img !== (c.img || '')) { k.img = c.img || ''; k.logo.replaceChildren(); if (k.img) { const i = new Image(); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.src = k.img; i.onerror = () => k.logo.replaceChildren(c.sym.slice(0, 2)); k.logo.append(i); } else k.logo.append(c.sym.slice(0, 2)); }
+  put(k.name, c.sym); put(k.move, c.live ? M.pct(move) : '…'); k.move.className = `n ${move > 0 ? 'up' : move < 0 ? 'down' : ''}`;
+  put(k.info, `depuis ${M.since(now - c.born)}${c.last && Math.abs(c.last.q) >= 0.01 ? `, ${c.last.q > 0 ? 'achat' : 'vente'} de ${N2.format(Math.abs(c.last.q))} SOL` : ''}`); put(k.cash, M.dollars(2 * c.Q * S.sol));
+  k.root.classList.toggle('held', !!mine); k.root.classList.toggle('ready', ok && g.on);
+  list.forEach((x, i) => { const li = k.chips.children[i] ?? k.chips.appendChild(el('li')); li.className = x.ok === true ? 'ok' : x.ok === null ? '' : 'no'; put(li, x.name); li.title = x.text; });
+  const wrong = list.find((x) => x.ok !== true); k.fill.style.width = `${ok || mine ? 100 * g.near : 0}%`;
+  put(k.say, mine ? `Dans la poche : ${M.pct(mine.now / mine.paid - 1)}. Vente si le prix perd encore ${M.pct(1 - mine.top * (1 - RULE.trail) / M.price(c)).replace('+', '')}.` : wrong ? `Pas d'achat : ${wrong.text}.` : g.on ? `Signal d'achat : ${g.text}.` : `Contrôles passés. ${g.text[0].toUpperCase()}${g.text.slice(1)}.`);
+  draw(k.canvas, (g2, w, h) => {
+    const span = Math.max(2 * MIN, Math.min(10 * MIN, now - (c.tape[0]?.t ?? now))), from = now - span, t = c.tape.filter((x) => x.t >= from); if (!t.length) return;
+    const ps = t.map((x) => x.p), lo = Math.min(...ps), hi = Math.max(...ps), x = (v) => (v - from) / span * w, y = (p) => h - 6 - (hi > lo ? (p - lo) / (hi - lo) : 0.5) * (h - 12);
+    const big = Math.max(...t.map((v) => Math.abs(v.q)), 1e-9);
+    for (const v of t) if (v.q) { g2.globalAlpha = 0.18 + 0.5 * Math.sqrt(Math.abs(v.q) / big); g2.fillStyle = v.q > 0 ? COLOR.up : COLOR.down; const s = 4 + 18 * Math.sqrt(Math.abs(v.q) / big); g2.fillRect(x(v.t) - 0.75, h - s, 1.5, s); }
+    g2.globalAlpha = 1; line(g2, [...t.map((v) => [x(v.t), y(v.p)]), [w, y(M.price(c))]], move >= 0 ? COLOR.up : COLOR.down);
+  });
+}
+function rows(list, items, none, make) { if (!items.length) { if (list.dataset.none !== '1') { list.replaceChildren(el('li', 'dim none', none)); list.dataset.none = '1'; } return; } list.dataset.none = ''; list.replaceChildren(...items.map(make)); }
+const link = (p) => { const a = el('a', '', p.sym); if (KEYLIKE.test(p.pool ?? '')) { a.href = `https://dexscreener.com/solana/${p.pool}`; a.target = '_blank'; a.rel = 'noopener noreferrer'; } return a; };
+let order = [], orderAt = 0, logAt = '';
+function paint() {
+  const now = Date.now(), s = S.state, a = s.rule, v = M.value(a), gain = v - LIMITS.capital, live = [...S.coins.values()].filter((c) => c.vaults && c.B > 0), up = S.ws?.readyState === 1 && now - S.slotAt < 10000;
+  $('status').className = up ? 'live' : S.ws ? 'off' : ''; if (!busy) put($('state'), !S.leader ? 'La poche tourne déjà dans un autre onglet' : up ? `En direct, ${live.filter((c) => c.live).length} memecoins suivis` : 'Reconnexion à Solana…');
+  put($('sol'), S.sol ? `SOL ${usd(S.sol)}` : ''); put($('value'), usd(v));
+  put($('change'), `${signed(gain)} (${M.pct(gain / LIMITS.capital)}) depuis le ${new Date(s.since).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'})}. Au hasard : ${signed(M.value(s.luck) - LIMITS.capital)}.`);
+  if ($('pips').children.length !== LIMITS.open) $('pips').replaceChildren(...Array.from({length: LIMITS.open}, () => el('i'))); [...$('pips').children].forEach((e, i) => e.classList.toggle('on', i < a.open.length));
+  const lost = a.day ? Math.max(0, 1 - v / a.day.start) : 0, all = Math.max(0, 1 - v / LIMITS.capital); put($('day'), M.pct(lost).replace('+', '')); $('daybar').style.width = `${Math.min(100, 100 * lost / LIMITS.day)}%`; put($('all'), M.pct(all).replace('+', '')); $('allbar').style.width = `${Math.min(100, 100 * all / LIMITS.freeze)}%`;
+  const stop = M.blocked(a); $('why').hidden = !stop; put($('why'), stop ? `${stop[0].toUpperCase()}${stop.slice(1)}.` : '');
+  put($('score'), a.sum.n ? `${a.sum.n} vente${a.sum.n > 1 ? 's' : ''}, dont ${a.sum.wins} gagnante${a.sum.wins > 1 ? 's' : ''}. Gains ${usd(a.sum.gain)}, pertes ${usd(a.sum.loss)}.` : 'Aucune vente pour l\'instant.');
+  draw($('curve'), (g, w, h) => {
+    const pts = [s.rule, s.luck].map((x) => [...x.curve, [now, M.value(x)]]), t0 = Math.min(pts[0][0][0], now - 10 * MIN), ys = pts.flat().map((p) => p[1]), lo = Math.min(...ys, LIMITS.capital - 5), hi = Math.max(...ys, LIMITS.capital + 5), x = (t) => (t - t0) / (now - t0) * w, y = (p) => h - 8 - (p - lo) / (hi - lo) * (h - 16);
+    g.setLineDash([3, 5]); line(g, [[0, y(LIMITS.capital)], [w, y(LIMITS.capital)]], COLOR.line, 1); g.setLineDash([]); line(g, pts[1].map((p) => [x(p[0]), y(p[1])]), COLOR.dim, 1.5); line(g, pts[0].map((p) => [x(p[0]), y(p[1])]), COLOR.sky, 2.5);
+  });
+  if (now - orderAt > 8000 || live.length !== order.length) { const mine = held(); order = live.sort((x, y) => (mine.has(y.mint) - mine.has(x.mint)) || (M.safe(y, now, S.sol) - M.safe(x, now, S.sol)) || M.signal(y, now).near - M.signal(x, now).near || y.Q - x.Q); orderAt = now; if (order.length) $('cards').replaceChildren(...order.map((c) => card(c).root)); for (const m of cards.keys()) if (!order.some((c) => c.mint === m)) cards.delete(m); }
+  for (const c of order) paintCard(c, now);
+  if (live.length) put($('count'), `${live.length} memecoins suivis, ${live.filter((c) => M.safe(c, now, S.sol)).length} passent les six contrôles, ${N0.format(S.swaps)} échanges lus`);
+  const w = s[S.who];
+  rows($('open'), w.open, 'Aucun achat ouvert.', (p) => { const li = el('li'), g = p.now - p.paid, name = el('span'); name.append(link(p)); li.append(name, el('span', `n ${g > 0 ? 'up' : 'down'}`, signed(g)), el('small', '', p.why), el('small', '', `${M.pct(p.at / p.p0 - 1)} en ${M.since(now - p.t)}`)); return li; });
+  const key = `${S.who}|${w.sum.n}|${s.log[0]?.t}|${s.log.length}`;
+  if (key !== logAt) {
+    logAt = key;
+    rows($('done'), w.done.slice(0, 60), 'Aucune vente pour l\'instant.', (p) => { const li = el('li'), g = p.got - p.paid, name = el('span'); name.append(link(p)); li.append(name, el('span', `n ${g > 0 ? 'up' : 'down'}`, signed(g)), el('small', '', p.why), el('small', '', `${time(p.t1)}, gardé ${M.since(p.t1 - p.t0)}`)); return li; });
+    rows($('journal'), s.log.filter((x) => x.who === S.who).slice(0, 60), 'Rien pour l\'instant.', (x) => { const li = el('li'); li.append(el('span', 'n dim', time(x.t)), el('span', '', `${x.sym} : ${x.text}`), el('span', `n ${x.gain > 0 ? 'up' : 'down'}`, x.gain === undefined ? '' : signed(x.gain))); return li; });
+  }
+  put($('born'), `${S.births} créés et ${S.grads} arrivés sur le marché depuis ${M.since(now - S.since)}`);
+}
+const N0 = new Intl.NumberFormat('fr-FR', {maximumFractionDigits: 0});
+document.querySelectorAll('[data-who]').forEach((b) => b.addEventListener('click', () => { S.who = b.dataset.who; document.querySelectorAll('[data-who]').forEach((x) => x.setAttribute('aria-pressed', x === b)); paint(); }));
+$('reset').addEventListener('click', (e) => { const b = e.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; put(b, 'Tout effacer ? Touche encore'); setTimeout(() => { b.dataset.sure = ''; put(b, 'Recommencer à 1 000 $'); }, 4000); return; } b.dataset.sure = ''; put(b, 'Recommencer à 1 000 $'); if (S.leader) { S.state = M.fresh(Date.now()); save(true); paint(); } });
+addEventListener('pagehide', () => save(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) save(true); });
+setInterval(() => { if (!document.hidden) paint(); }, 500);
+
+// --- Départ ------------------------------------------------------------------------------------------
+if (location.hash === '#essai') window.poche = {S, M, meet, settle, change, paint, beat, held, rank, drop, load, save, resume};
+/** Un seul onglet à la fois fait vivre la poche : les autres regardent. */
+if (navigator.locks) navigator.locks.request(KEY, () => { S.leader = true; S.state = load(); return new Promise(() => {}); }); else S.leader = true;
+dollars(); births(); connect(); discover(); refresh(); inspect(); setTimeout(choose, 1500); paint();
+</script>
+</body>
+</html>
