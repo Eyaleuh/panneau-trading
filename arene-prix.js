@@ -6,7 +6,7 @@
   const API = 'https://data-api.binance.vision/api/v3/', FLOW = 'wss://data-stream.binance.vision/stream';
   const [owner] = (root.location?.hostname ?? '').split('.'), repo = root.location?.pathname.split('/')[1], STATE = `https://raw.githubusercontent.com/${owner}/${repo}/arene/etat.json`;   // la branche « arene » du dépôt qui publie la page
   const OUT = new Set('BTC ETH SOL DOGE SHIB WBTC WBETH BNSOL'.split(' '));   // cinq servent à un autre test, trois sont des copies
-  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), SETTLE = 2500;   // une bougie finie depuis moins de 2,5 secondes peut encore changer : on ne la relit pas avant
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), SETTLE = 2500, COPY = 'arene-compte';   // une bougie finie depuis moins de 2,5 secondes peut encore changer : on ne la relit pas avant
 
   /** Une question à Binance, 4 essais. `null` : cette crypto n'existe plus là-bas. */
   async function ask(path) {
@@ -107,6 +107,7 @@
       const before = me.s;
       A.step(me.s = structuredClone(before), t, x);
       expected = Object.keys(x);
+      if (me.time() - t < 2 * TURN) keepCopy();
       on.turn?.(before, me.s); on.change();
     }
 
@@ -118,14 +119,17 @@
       if (s.v !== 1) throw new Error('compte : version inconnue');
       return A.join(s);
     }
+    /** La copie de la dernière visite. Elle sert si GitHub est en retard sur elle, ou injoignable. */
+    const mine = () => { try { const s = JSON.parse(root.localStorage.getItem(COPY)); return s.v === 1 && s.from === A.RULE.opened && s.t > 0 ? A.join(s) : null; } catch { return null; } };
+    const keepCopy = () => { try { root.localStorage.setItem(COPY, JSON.stringify(me.s)); } catch { /* navigation privée ou mémoire pleine : on s'en passe */ } };
     async function start() {
       me.shift = await clock() - Date.now();
-      const s = await official();
+      const old = mine(), s = await official().then((x) => (old && old.t > x.t && old.t < me.time() ? old : x), (e) => { if (old) return old; throw e; });
       me.base = s.t; me.s = structuredClone(s); closed = new Map(); on.link('');
       if (!socket) listen();                                 // les prix bougent déjà à l'écran pendant le rattrapage
       on.change();
       const work = structuredClone(s), at = await catchUp(work, me.time(), (p) => { me.progress = p; on.change(); });
-      keep(at); expected = Object.keys(at.get(work.t) || {}); me.s = work; me.ready = true; checked = heard = Date.now();
+      keep(at); expected = Object.keys(at.get(work.t) || {}); me.s = work; me.ready = true; checked = heard = Date.now(); keepCopy();
       on.change();
     }
     /** Toutes les 10 minutes : si GitHub a recalculé le compte, la page repart de lui avec les mêmes bougies. Un écart se corrige donc tout seul. */
