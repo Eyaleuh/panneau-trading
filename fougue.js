@@ -66,15 +66,15 @@ function facts(d) {
 
 // --- Six filtres : un seul échec bloque l'achat, quel que soit le score -------------------------------
 function checks(d, K) {
-  const S = K.safety, say = (name, value, passed, yes, no) => ({name, passed: value === null ? null : passed, detail: value === null ? 'pas encore vérifié' : passed ? yes : no}), n = (x) => N0.format(x ?? 0);
+  const S = K.safety, say = (name, known, passed, value, yes, no) => ({name, passed: known === null ? null : passed, value: known === null ? '…' : value, detail: known === null ? 'pas encore vérifié' : passed ? yes : no}), n = (x) => N0.format(x ?? 0);
   return [
-    say('Caisse verrouillée', d.locked, d.locked >= S.locked, `verrouillée à ${n(d.locked)} %`, d.locked >= 0.5 ? `la caisse n'est verrouillée qu'à ${n(d.locked)} %` : 'la caisse n\'est pas verrouillée'),
-    say('Création de jetons bloquée', d.mintable, d.mintable === false, 'plus personne ne peut en créer', 'le créateur peut encore créer des jetons'),
-    say('10 premiers porteurs', d.top10, d.top10 <= S.top10, `ils ont ${n(d.top10)} % des jetons`, `les 10 premiers porteurs ont ${n(d.top10)} % des jetons`),
-    say('Revente possible', d.freezable === null || d.sellers === null ? null : true, !d.freezable && !d.tax && d.sellers >= S.sellers, `${n(d.sellers)} vendeurs en 1 h`,
+    say('Caisse verrouillée', d.locked, d.locked >= S.locked, `${n(d.locked)} %`, `verrouillée à ${n(d.locked)} %`, d.locked >= 0.5 ? `la caisse n'est verrouillée qu'à ${n(d.locked)} %` : 'la caisse n\'est pas verrouillée'),
+    say('Création de jetons bloquée', d.mintable, d.mintable === false, 'oui', 'plus personne ne peut en créer', 'le créateur peut encore créer des jetons'),
+    say('10 premiers porteurs', d.top10, d.top10 <= S.top10, `${n(d.top10)} %`, `ils ont ${n(d.top10)} % des jetons`, `les 10 premiers porteurs ont ${n(d.top10)} % des jetons`),
+    say('Revente possible', d.freezable === null || d.sellers === null ? null : true, !d.freezable && !d.tax && d.sellers >= S.sellers, `${n(d.sellers)} vendeurs`, `${n(d.sellers)} vendeurs en 1 h`,
       d.freezable ? 'le créateur peut bloquer les reventes' : d.tax ? `une taxe de ${d.tax} % est prise à la revente` : `seulement ${n(d.sellers)} vendeurs en 1 h`),
-    say('Caisse assez grosse', d.pool, d.pool >= S.pool, `${usd(d.pool ?? 0, 0)}`, `la caisse n'a que ${usd(d.pool ?? 0, 0)}, il en faut ${usd(S.pool, 0)}`),
-    say('Pas de portefeuilles liés', d.linked, d.linked <= S.linked, `${n(d.linked)} % chez des portefeuilles liés`, `${n(d.linked)} % des jetons sont chez des portefeuilles liés entre eux`),
+    say('Caisse assez grosse', d.pool, d.pool >= S.pool, usd(d.pool ?? 0, 0), usd(d.pool ?? 0, 0), `la caisse n'a que ${usd(d.pool ?? 0, 0)}, il en faut ${usd(S.pool, 0)}`),
+    say('Pas de portefeuilles liés', d.linked, d.linked <= S.linked, `${n(d.linked)} %`, `${n(d.linked)} % chez des portefeuilles liés`, `${n(d.linked)} % des jetons sont chez des portefeuilles liés entre eux`),
   ];
 }
 /** Analyse complète d'un memecoin, gardée sur lui pour l'affichage. */

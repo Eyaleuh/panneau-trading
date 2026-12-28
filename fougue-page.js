@@ -2,13 +2,9 @@
  * simple texte : n'importe qui peut nommer un memecoin comme il veut. */
 (function () {
 'use strict';
-const K = window.FOUGUE, F = window.Fougue, D = window.Direct, MIN = 60e3, HOUR = 60 * MIN, KEY = 'fougue-v1', OPENED = Date.now(), {N0, N1, N2, usd, signed, pct} = F;
-const $ = (id) => document.getElementById(id), put = (e, text) => { if (e.textContent !== String(text)) e.textContent = text; };
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-const time = (t) => new Date(t).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit', second: '2-digit'}), tone = (x) => x > 0 ? 'up' : x < 0 ? 'down' : '', capital = (s) => s[0].toUpperCase() + s.slice(1);
-const since = (ms) => ms < MIN ? `${Math.max(0, Math.round(ms / 1000))} s` : ms < HOUR ? `${Math.floor(ms / MIN)} min` : ms < 48 * HOUR ? `${Math.floor(ms / HOUR)} h` : `${Math.floor(ms / 24 / HOUR)} j`;
-const few = (x) => x >= 1 ? N2.format(x) : x > 0 ? new Intl.NumberFormat('fr-FR', {maximumSignificantDigits: 4}).format(x) : '0';
-const S = {state: load(), leader: false, busy: false, pick: null, kind: 'tout', who: '', lines: 9, open: null, cut: false};
+const K = window.FOUGUE, F = window.Fougue, D = window.Direct, C = window.Cartes, MIN = 60e3, HOUR = 60 * MIN, KEY = 'fougue-v1', OPENED = Date.now(), {N0, N1, N2, usd, signed, pct} = F, {$, put, el, tie, time, tone, capital, since, few, part} = C;
+const LINES = innerWidth > 760 ? 14 : 9;
+const S = {state: load(), leader: false, busy: false, pick: null, kind: 'tout', who: '', lines: LINES, open: null, cut: false};
 
 // --- Mémoire : le compte dans ce navigateur, et chaque événement pendant 48 heures pour pouvoir revoir une session ----------
 function load() {
@@ -63,7 +59,9 @@ function picked() {
   const on = (mint) => { const c = D.coins.get(mint); return c?.vaults && c.B > 0 ? c : null; };
   return on(S.pick) ?? mine().open.map((p) => on(p.token.address)).find(Boolean) ?? followed().filter((x) => x.data).sort((a, b) => (b.score ?? -1) - (a.score ?? -1))[0] ?? null;
 }
-const choose = (mint) => { S.pick = S.pick === mint ? null : mint; paint(); };
+const choose = (mint, keep) => { S.pick = S.pick === mint && !keep ? null : mint; paint(); };
+/** Depuis la créature : montre le détail, et y descend sur un téléphone. */
+const show = (mint) => { choose(mint, true); if (innerWidth <= 760) $('follow').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start'}); };
 function badge(c) { const b = el('span', 'coin'), text = () => b.replaceChildren(String(c.sym).slice(0, 2)); if (c.img) { const i = new Image(); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.src = c.img; i.onerror = text; b.append(i); } else text(); return b; }
 /** Garde une ligne par clé, dans l'ordre voulu, sans tout recréer : un clic ou une lecture en cours n'est pas perdu. */
 function lines(ul, list, keyOf, make, update) {
@@ -76,8 +74,8 @@ function lines(ul, list, keyOf, make, update) {
 let order = [], sortedAt = 0;
 function paintPools(now, chosen) {
   const all = followed(), ul = $('pools'), A = mine();
-  if (now - sortedAt > 5000 || order.length < Math.min(10, all.length)) { sortedAt = now; order = [...all].sort((a, b) => !!heldBy(b.mint) - !!heldBy(a.mint) || (b.score ?? -1) - (a.score ?? -1) || a.born - b.born).map((c) => c.mint); }
-  const list = order.map((m) => D.coins.get(m)).filter((c) => c?.vaults && c.B > 0).slice(0, 10);
+  if (now - sortedAt > 5000 || order.length < Math.min(8, all.length)) { sortedAt = now; order = [...all].sort((a, b) => !!heldBy(b.mint) - !!heldBy(a.mint) || (b.score ?? -1) - (a.score ?? -1) || a.born - b.born).map((c) => c.mint); }
+  const list = order.map((m) => D.coins.get(m)).filter((c) => c?.vaults && c.B > 0).slice(0, 8);
   put($('found'), all.length ? `${all.length} suivis` : ''); $('born').hidden = !S.state.found; put($('born'), `${N0.format(A.n + A.open.length)} achetés sur ${N0.format(S.state.found)} trouvés.${D.births ? ` ${N0.format(D.births)} créés sur pump.fun depuis l'ouverture.` : ''}`);
   if (!list.length) { ul.rows?.clear(); if (!ul.querySelector('.none')) ul.replaceChildren(el('li', 'none', 'Les premiers arrivent dans quelques secondes.')); return; }
   lines(ul, list, (c) => c.mint, (c) => {
@@ -91,7 +89,10 @@ function paintPools(now, chosen) {
 function paintFilters(c) {
   put($('fname'), c?.sym ?? ''); const ul = $('filters'), list = c?.checks ?? [], key = JSON.stringify(list); if (ul.key === key) return; ul.key = key;
   if (!list.length) return ul.replaceChildren(el('li', 'none', 'En attente d\'un memecoin à contrôler.'));
-  ul.replaceChildren(...list.map((x) => { const li = el('li', x.passed === null ? 'wait' : x.passed ? 'yes' : 'no'), sw = el('span', 'switch'); sw.setAttribute('role', 'img'); sw.setAttribute('aria-label', x.passed === null ? 'pas encore vérifié' : x.passed ? 'réussi' : 'échec'); li.append(el('span', '', x.name), sw, el('small', '', x.passed === null ? x.detail : capital(x.detail))); return li; }));
+  ul.replaceChildren(...list.map((x) => {
+    const li = el('li', x.passed === null ? 'wait' : x.passed ? 'yes' : 'no'), name = el('span', 'f', x.name), sw = el('span', 'switch'); sw.setAttribute('role', 'img'); sw.setAttribute('aria-label', x.passed === null ? 'pas encore vérifié' : x.passed ? 'réussi' : 'échec');
+    if (x.passed) name.append(el('i', '', x.value)); li.append(name, sw); if (x.passed === false) li.append(el('small', '', capital(x.detail))); li.title = capital(x.detail); return li;
+  }));
 }
 function paintScore(c, now) {
   const ul = $('five'), left = c ? Math.ceil((K.observe - (c.from ? now - c.from : 0)) / 1000) : 0, none = !c || c.score === null || c.score === undefined; put($('sname'), c?.sym ?? '');
@@ -101,17 +102,32 @@ function paintScore(c, now) {
   lines(ul, Object.entries(K.weights), ([k]) => k, ([k]) => { const li = el('li'), p = el('p'), v = el('span', 'm'), meter = el('span', 'meter'), bar = el('i'), fact = el('small'); p.append(el('span', '', F.LABELS[k]), v); meter.append(bar); li.append(p, meter, fact); return {li, v, bar, fact}; },
     (r, [k, w]) => { put(r.v, pts[k] === null ? `… / ${w}` : `${N1.format(pts[k])} / ${w}`); r.bar.style.width = `${100 * (pts[k] ?? 0) / w}%`; put(r.fact, capital(facts[k])); });
 }
-function paintHeld(now) {
-  const A = mine(), ul = $('held'), free = K.positions - A.open.length - A.orders.length, sum = A.open.reduce((s, p) => s + p.now - p.cost, 0);
-  put($('worth'), A.open.length ? `${signed(sum)} en tout` : ''); put($('free'), A.open.length ? `${free ? `${free} place${free > 1 ? 's' : ''} libre${free > 1 ? 's' : ''}` : 'Aucune place libre'} sur ${K.positions}. ${usd(K.stake, 0)} par achat.` : `Aucune position. Fougue achète pour ${usd(K.stake, 0)} quand un score atteint ${K.entry} et que les six filtres passent.`);
-  lines(ul, [...A.open].sort((a, b) => a.t - b.t), (p) => p.id, (p) => {
-    const li = el('li'), b = el('button'), name = el('b', 'cut', p.token.symbol), g = el('span', 'g'), sub = el('small'), d = el('span', 'm d'), rail = el('span', 'rail'), ends = el('span', 'ends'), from = el('span'), to = el('span'), marks = ['stop', 'in', 'now'].map((x) => el('i', x));
-    rail.append(...marks); ends.append(from, to); b.append(badge({sym: p.token.symbol, img: p.token.imageUrl}), name, g, sub, d, rail, ends); b.addEventListener('click', () => choose(p.token.address)); li.append(b); return {li, b, g, sub, d, from, to, marks};
-  }, (r, p) => {
-    const gain = p.now / p.cost - 1, hi = Math.max(p.top, p.at, p.p0) * 1.03, lo = Math.min(p.stop, p.at, p.p0) * 0.97, at = (x) => `${100 * (x - lo) / (hi - lo)}%`, c = D.coins.get(p.token.address);
-    put(r.g, signed(gain, (x) => `${N1.format(100 * x)} %`)); r.g.className = `g ${tone(gain)}`; put(r.sub, p.exit ? 'vente en cours' : !c?.live ? 'prix perdu, reconnexion' : `depuis ${since(now - p.t)}`); put(r.d, signed(p.now - p.cost)); r.d.className = `m d ${tone(gain)}`;
-    [p.stop, p.p0, p.at].forEach((x, i) => { r.marks[i].style.left = at(x); }); r.marks[2].className = `now${p.at < p.p0 ? ' bad' : ''}`; put(r.from, `stop ${signed(p.stop / p.p0 - 1, pct)}`); put(r.to, `prix ${few(p.at * D.sol)} $`); r.b.setAttribute('aria-label', `${p.token.symbol}, ${r.g.textContent}, voir son score`);
-  });
+/** Position suivie, ou memecoin suivi : courbe, prix d'achat, et stop qui monte. */
+function paintFollow(c, now) {
+  const A = mine(), p = c && heldBy(c.mint), discs = $('discs'), open = [...A.open].sort((a, b) => a.t - b.t); put($('ftitle'), p ? 'Position suivie' : 'Memecoin suivi'); put($('ftoken'), c?.sym ?? '');
+  discs.hidden = !open.length || (open.length === 1 && !!p);
+  lines(discs, open, (x) => x.id, (x) => { const li = el('li'), b = el('button'); b.append(badge({sym: x.token.symbol, img: x.token.imageUrl})); b.addEventListener('click', () => choose(x.token.address, true)); li.append(b); return {li, b}; },
+    (r, x) => { const gain = x.now / x.cost - 1, text = `${x.token.symbol}, ${signed(gain, part)}`; r.b.className = gain >= 0 ? 'win' : 'lose'; r.b.setAttribute('aria-pressed', x === p); if (r.b.title !== text) { r.b.title = text; r.b.setAttribute('aria-label', text); } });
+  const nums = $('fnums'), cell = (i, label, v, cls = '') => { const b = nums.children[i]; put(b.firstChild, label); put(b.lastChild, v); b.lastChild.className = cls; }, sol = D.sol;
+  if (!c) { put($('fgain'), '…'); put($('fsub'), 'En attente d\'un memecoin.'); $('track').replaceChildren(); return; }
+  if (p) {
+    const gain = p.now / p.cost - 1; put($('fgain'), signed(gain, part)); $('fgain').className = tone(gain); put($('fsub'), p.exit ? 'Vente en cours' : !c.live ? 'Prix perdu, reconnexion' : `${signed(p.now - p.cost)}, depuis ${since(now - p.t)}`);
+    C.track($('track'), [...p.path, [now, p.at, p.stop]].map(([t, x, stop]) => [t, x * sol, stop * sol]), p.p0 * sol, p.at - p.p0); cell(0, 'Achat', few(p.p0 * sol)); cell(1, 'Prix', few(p.at * sol)); cell(2, `Stop ${signed(p.stop / p.p0 - 1, pct)}`, few(p.stop * sol), 'down');
+  } else {
+    const first = c.tape[0], gain = first ? F.price(c) / first.p - 1 : 0; put($('fgain'), signed(gain, part) || '…'); $('fgain').className = tone(gain); put($('fsub'), first ? `Pas acheté. Le prix depuis ${since(now - first.t)}.` : '');
+    C.track($('track'), [...c.tape.map((x) => [x.t, x.p * sol]), [now, F.price(c) * sol]], 0, gain); cell(0, 'Prix', few(F.price(c) * sol)); cell(1, 'Caisse', usd(c.pool$ ?? 0, 0)); cell(2, 'Score', c.score ?? '…');
+  }
+}
+function paintWhales(c) {
+  const r = c?.rug, b = c?.big; put($('wname'), c?.sym ?? ''); C.dial($('dial'), r ? Math.min(100, r.top10) : null);
+  put($('wtext'), !r ? 'Vérification des porteurs en cours.' : tie(`Les 10 premiers ont ${N0.format(r.top10)} % des jetons.`)); put($('wbig'), !r ? '' : b ? tie(`À ${time(b.t).slice(0, 5)}, ${b.buy ? 'achat' : 'vente'} de ${N1.format(b.share)} % des jetons d'un coup.`) : 'Aucun gros mouvement vu.');
+}
+function paintStake() {
+  const A = mine(), used = A.open.reduce((s, p) => s + p.cost, 0) / Math.max(1, F.balance(A, K)), last = [...A.open.map((p) => [p.t, p.token.symbol]), ...A.done.slice(0, 5).map((d) => [d.t0, d.token.symbol])].sort((a, b) => b[0] - a[0])[0];
+  put($('stake'), usd(K.stake, 0)); put($('engaged'), `${N0.format(100 * used)} % du solde engagé`); put($('laststake'), last ? `Dernière mise : ${last[1]}, à ${time(last[0]).slice(0, 5)}.` : 'Aucune mise pour l\'instant.'); C.gauge($('gauge'), used);
+}
+function paintPast(now) {
+  const A = mine(); put($('exitat'), A.done[0] ? time(A.done[0].t1) : ''); C.ticket($('ticket'), A.done[0]); C.minis($('minis'), followed(), now, choose); C.bars($('bars'), A.done, A.open); const [win, lose] = C.hours($('stack'), A.done, now); put($('gains'), `+${usd(win)}`); put($('losses'), `−${usd(lose)}`);
 }
 const KINDS = {tout: 'Tout', achat: 'Achats', vente: 'Ventes', stop: 'Stops', refus: 'Refus'};
 function paintLog() {
@@ -121,7 +137,7 @@ function paintLog() {
   if (who.key !== JSON.stringify(want)) { who.key = JSON.stringify(want); who.replaceChildren(...want.map(([v, text]) => { const o = el('option', '', text); o.value = v; return o; })); who.value = S.who; if (who.value !== S.who) { S.who = ''; who.value = ''; } }
   const all = log.map((e) => [e, F.sentence(e)]).filter(([e, l]) => (S.kind === 'tout' || l.kind === S.kind) && (!S.who || e.token?.address === S.who)), show = all.slice(0, S.lines); put($('count'), all.length ? `${N0.format(all.length)} ligne${all.length > 1 ? 's' : ''}` : ''); $('more').hidden = all.length <= S.lines;
   $('log').replaceChildren(...(show.length ? show.map(([e, l]) => {
-    const li = el('li'), b = el('button'), p = el('p'); if (l.name) p.append(el('b', '', l.name), ', '); p.append(l.text); b.append(el('span', 'm dim', time(e.ts)), el('span', `tag ${l.kind}`, l.kind.toUpperCase()), p); li.append(b);
+    const li = el('li'), b = el('button'), p = el('p'); if (l.name) p.append(el('b', '', l.name), ', '); p.append(tie(l.text)); b.append(el('span', 'm dim', time(e.ts)), el('span', `tag ${l.kind}`, l.kind.toUpperCase()), p); li.append(b);
     if (!e.signals || !e.data) { b.style.cursor = 'default'; return li; }
     b.setAttribute('aria-expanded', S.open === e.id); b.addEventListener('click', () => { S.open = S.open === e.id ? null : e.id; paint(); });
     if (S.open === e.id) { const sub = el('div', 'sub'), facts = F.facts(e.data); for (const [k, w] of Object.entries(K.weights)) { const row = el('span'); row.append(F.LABELS[k], el('span', 'm', `${e.signals[k] === null ? '…' : N1.format(e.signals[k])} / ${w}`), el('em', '', facts[k])); sub.append(row); } b.append(sub); }
@@ -129,46 +145,50 @@ function paintLog() {
   }) : [el('li', 'none', log.length ? 'Rien pour ce choix.' : 'Aucune décision pour l\'instant : Fougue observe chaque memecoin 3 minutes avant de se prononcer.')]));
 }
 
-// --- Le solde, et son relief ------------------------------------------------------------------------------
-const scene = $('scene'), g = scene.getContext('2d'); let W = 0, H = 0, dots = [];
-/** Courbe du solde, minute par minute, en relief. L'échelle couvre au moins 1 % du capital : un petit mouvement reste petit. */
-function paintCurve(A, v, now) {
-  const step = Math.ceil(A.curve.length / 240) || 1, pts = [[S.state.since, K.capital], ...A.curve.filter((_, i) => i % step === 0), [now, v]], key = `${W}x${H}|${pts.length}|${v.toFixed(2)}`; if (!W || scene.key === key) return; scene.key = key;
-  let lo = Math.min(...pts.map((p) => p[1])), hi = Math.max(...pts.map((p) => p[1])); const room = K.capital * 0.01 - (hi - lo); if (room > 0) { lo -= room / 2; hi += room / 2; }
-  const n = pts.length - 1, X = (i) => i / n * (W - 14), Y = (x) => H - 64 - (x - lo) / (hi - lo) * H * 0.27, path = (lag, dy) => { g.beginPath(); g.moveTo(0, H); pts.forEach((_, i) => g.lineTo(i === n ? W : X(i), Y(pts[Math.max(0, i - lag)][1]) + dy)); g.lineTo(W, H); g.closePath(); };
-  dots = pts.map((p, i) => [X(i), Y(p[1]), p]); const sky = g.createLinearGradient(0, 0, 0, H), land = g.createLinearGradient(0, H * 0.5, 0, H); sky.addColorStop(0, '#e6f3f7'); sky.addColorStop(0.62, '#cbe4ed'); sky.addColorStop(1, '#a9cfdd'); land.addColorStop(0, '#93c3d4'); land.addColorStop(1, '#74adc1');
-  g.fillStyle = sky; g.fillRect(0, 0, W, H); path(Math.round(n / 4), -H * 0.05); g.fillStyle = 'rgba(255,255,255,.32)'; g.fill(); path(0, 0); g.fillStyle = land; g.fill();
-  g.setLineDash([4, 5]); g.lineWidth = 1.4; g.strokeStyle = 'rgba(12,43,51,.5)'; g.beginPath(); g.moveTo(0, Y(K.capital)); g.lineTo(W, Y(K.capital)); g.stroke(); g.setLineDash([]); g.fillStyle = '#0c2b33'; g.font = '500 12.5px "DM Mono",monospace'; g.fillText('départ', 12, Y(K.capital) - 7);
-  g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = '#fbfdfd'; g.beginPath(); dots.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); for (const [r, c] of [[7, '#fbfdfd'], [4.2, v >= K.capital ? '#00a651' : '#d92d20']]) { g.beginPath(); g.arc(dots[n][0], dots[n][1], r, 0, 7); g.fillStyle = c; g.fill(); }
+// --- La scène : le solde, et la créature ------------------------------------------------------------------
+const model = {mood: 'calme', curve: [[S.state.since, K.capital], [Date.now(), K.capital]], capital: K.capital, holds: [], scans: []};
+/** L'humeur de Fougue, et la phrase qui l'explique. */
+function mood(now, all, best) {
+  const A = mine(), stop = F.blocked(A, K), recent = A.done.filter((d) => now - d.t1 < HOUR), sum = recent.reduce((s, d) => s + d.pnl, 0), n = A.open.length;
+  if (all.length && !all.some((c) => c.live)) return ['alerte', 'En alerte : connexion à Solana perdue, elle ne décide plus rien.'];
+  if (stop && !/positions/.test(stop)) return ['alerte', `En alerte : ${stop}.`];
+  if (sum < -0.01 * K.capital) return ['alerte', `En alerte : ${signed(sum)} sur les ventes de la dernière heure.`];
+  if (n) return ['active', `Active : elle tient ${n} position${n > 1 ? 's' : ''}, ${signed(A.open.reduce((s, p) => s + p.now - p.cost, 0))} si elle vendait maintenant.`];
+  if (recent.length) return ['active', `Active : ${signed(sum)} sur les ventes de la dernière heure.`];
+  return ['calme', all.length ? `Calme : elle observe ${all.length} memecoin${all.length > 1 ? 's' : ''}.${best ? ` Le plus proche d'un achat : ${best.sym}, score ${best.score}.` : ''}` : 'Calme : elle cherche des memecoins qui bougent.'];
 }
-function readCurve(e) {
-  const r = scene.getBoundingClientRect(), x = e.clientX - r.left, d = dots.reduce((a, b) => Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a, dots[0]), tag = $('read'); if (!d) return;
-  tag.hidden = false; const t = new Date(d[2][0]), day = t.toDateString() === new Date().toDateString() ? '' : `${t.toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'})} `; put(tag, `${day}${time(d[2][0]).slice(0, 5)}, ${usd(d[2][1])}`); tag.style.left = `${Math.min(W - 86, Math.max(86, d[0]))}px`; tag.style.top = `${d[1]}px`;
-}
-function paintMoney(now) {
-  const A = mine(), v = F.balance(A, K), gain = Math.round(100 * (v - K.capital)) / 100, all = followed().filter((c) => c.live), best = all.filter((c) => c.score !== null && c.score !== undefined && !c.failed && !heldBy(c.mint)).sort((a, b) => b.score - a.score)[0], stop = F.blocked(A, K);
+function paintScene(now) {
+  const A = mine(), v = F.balance(A, K), gain = Math.round(100 * (v - K.capital)) / 100, all = followed(), rated = all.filter((c) => c.live && c.checks && !c.failed && !heldBy(c.mint)).sort((a, b) => (b.score ?? -1) - (a.score ?? -1)), stop = F.blocked(A, K);
   put($('balance'), usd(v)); $('balance').style.setProperty('--len', $('balance').textContent.length); put($('gain'), gain ? `${signed(gain)} (${signed(gain / K.capital, (x) => `${N2.format(100 * x)} %`)}) depuis le départ` : 'Aucun gain ni perte pour l\'instant'); $('gain').className = `m ${tone(gain)}`; put($('luck'), `Témoin au hasard : ${usd(F.balance(S.state.accounts.luck, K))}`);
-  put($('won'), `${A.wins} sur ${A.n}`); put($('rate'), A.n ? `${N0.format(100 * A.wins / A.n)} %` : '—'); put($('slots'), `${A.open.length} sur ${K.positions}`); paintCurve(A, v, now);
-  put($('doing'), !all.length ? 'Elle cherche des memecoins qui bougent.' : `Elle observe ${all.length} memecoin${all.length > 1 ? 's' : ''}.${best ? ` Le plus proche d'un achat : ${best.sym}, score ${best.score}.` : ''}`);
-  const text = saveFailed ? 'Le navigateur refuse d\'enregistrer : cette session sera perdue en fermant la page.' : S.leader && stop && !/positions/.test(stop) ? `${capital(stop)}.` : ''; $('alarm').hidden = !text; put($('alarm'), text);
+  put($('won'), `${A.wins} sur ${A.n}`); put($('rate'), A.n ? `${N0.format(100 * A.wins / A.n)} %` : '—'); put($('slots'), `${A.open.length} sur ${K.positions}`);
+  const step = Math.ceil(A.curve.length / 240) || 1; model.curve = [[S.state.since, K.capital], ...A.curve.filter((_, i) => i % step === 0), [now, v]];
+  model.holds = A.open.map((p) => ({key: p.token.address, sym: p.token.symbol, img: p.token.imageUrl, gain: p.now / p.cost - 1})); model.scans = rated.slice(0, 4).map((c) => ({key: c.mint, sym: c.sym, img: c.img, score: c.score}));
+  const [m, text] = mood(now, all, rated.find((c) => c.score !== null && c.score !== undefined)); model.mood = m; put($('mood'), tie(text));
+  const no = saveFailed ? 'Le navigateur refuse d\'enregistrer : cette session sera perdue en fermant la page.' : S.leader && stop && !/positions/.test(stop) ? `${capital(stop)}.` : ''; $('alarm').hidden = !no; put($('alarm'), no);
+}
+/** Étiquette sous la souris : un memecoin, ou le solde à un moment. */
+function readScene(x, y, what) {
+  const tag = $('read'); if (!what) { tag.hidden = true; return; } tag.hidden = false;
+  if (Array.isArray(what)) { const t = new Date(what[0]), day = t.toDateString() === new Date().toDateString() ? '' : `${t.toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'})} `; put(tag, `${day}${time(what[0]).slice(0, 5)}, ${usd(what[1])}`); }
+  else put(tag, `${what.sym}${what.gain !== undefined ? `, ${signed(what.gain, part)}` : ''}`);
+  const W = $('stage').clientWidth, w = tag.offsetWidth / 2 + 8; tag.style.left = `${Math.min(W - w, Math.max(w, x))}px`; tag.style.top = `${y}px`;
 }
 function paint() {
   const now = Date.now(), all = followed(), up = all.some((c) => c.live), c = picked();
   $('status').className = up ? 'on' : all.length || D.retry ? 'off' : ''; put($('state'), S.busy ? 'Rattrapage des minutes manquées…' : !S.leader ? 'Déjà ouverte dans un autre onglet' : up ? `En direct, ${all.filter((x) => x.live).length} suivis` : all.length || D.retry ? 'Déconnectée, reconnexion…' : 'Connexion…'); put($('clock'), `${new Date(now).toISOString().slice(11, 19)} UTC`);
-  paintMoney(now); paintPools(now, c); paintFilters(c); paintScore(c, now); paintHeld(now); paintLog();
+  paintScene(now); paintPools(now, c); paintFilters(c); paintFollow(c, now); paintWhales(c); paintStake(); paintPast(now); paintScore(c, now); paintLog();
 }
 
 // --- Départ ------------------------------------------------------------------------------------------------
 { let d = ''; for (let i = 0; i <= 60; i++) { const a = Math.PI / 2 - i / 60 * Math.PI * 3.6, r = 9.6 * (1 - i / 60 * 0.86); d += `${i ? 'L' : ''}${(18 + Math.cos(a) * r).toFixed(2)} ${(11.4 + Math.sin(a) * r).toFixed(2)}`; } $('logo').setAttribute('d', `M12 32.5C16 29.5 18 26 ${d}`); }
-for (const [k, label] of Object.entries(KINDS)) { const b = el('button', '', label); b.dataset.kind = k; b.addEventListener('click', () => { S.kind = k; S.lines = 9; paint(); }); $('who').before(b); }
-$('who').addEventListener('change', (e) => { S.who = e.target.value; S.lines = 9; paint(); }); $('more').addEventListener('click', () => { S.lines += 25; paint(); });
+for (const [k, label] of Object.entries(KINDS)) { const b = el('button', '', label); b.dataset.kind = k; b.addEventListener('click', () => { S.kind = k; S.lines = LINES; paint(); }); $('who').before(b); }
+$('who').addEventListener('change', (e) => { S.who = e.target.value; S.lines = LINES; paint(); }); $('more').addEventListener('click', () => { S.lines += 25; paint(); });
 $('reset').addEventListener('click', (e) => {
   const b = e.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; put(b, 'Tout effacer ? Touche encore'); setTimeout(() => { b.dataset.sure = ''; put(b, 'Recommencer à 1 000 $'); }, 4000); return; }
   b.dataset.sure = ''; put(b, 'Recommencer à 1 000 $'); if (!S.leader) return; S.state = F.fresh(Date.now()); past.wait = []; ask('readwrite', (s) => s.clear()); S.shown = ''; save(true); paint();
 });
-$('stage').addEventListener('pointermove', readCurve); $('stage').addEventListener('pointerleave', () => { $('read').hidden = true; });
-new ResizeObserver(() => { const r = scene.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; scene.width = W * d; scene.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); scene.key = ''; paintMoney(Date.now()); }).observe(scene);
-document.fonts?.ready.then(() => { scene.key = ''; });
+const scene = window.Scene.mount($('scene'), model, {clear: () => { const top = $('stage').getBoundingClientRect().top; return Math.max(...['money', 'stats'].map((x) => $(x).getBoundingClientRect().bottom - top)); }, onPick: show, onRead: readScene});
+for (const x of ['money', 'stats']) new ResizeObserver(() => scene.fit()).observe($(x));  // un texte qui passe sur deux lignes repousse les jetons
 D.keep = () => ['rule', 'luck'].flatMap((w) => [...S.state.accounts[w].open.map((p) => p.token.address), ...S.state.accounts[w].orders.map((o) => o.mint)]);
 let soon = 0;  // un échange : décider et afficher dans le tiers de seconde
 D.onFound = (c) => { c.isNew = true; }; D.onChange = () => { soon ||= setTimeout(async () => { soon = 0; await beat(0); if (!document.hidden) paint(); }, Math.max(0, 330 - (Date.now() - last))); };
@@ -178,6 +198,6 @@ addEventListener('pagehide', () => save(true)); document.addEventListener('visib
 const lead = async () => { past.db = await openPast(); const lot = await lastLot(); S.state = load(); S.state.id = Math.max(S.state.id, lot?.last ?? 0); S.leader = true; S.shown = ''; recall(); prune(); setInterval(prune, HOUR); return new Promise(() => {}); };
 if (navigator.locks) navigator.locks.request(KEY, lead); else lead();
 setInterval(() => { if (!S.leader) { S.state = load(); S.shown = ''; } }, 4000);
-if (location.hash === '#essai') window.essai = {S, K, F, D, past, paint, beat, load, save, picked, ask, lastLot, flush};
+if (location.hash === '#essai') window.essai = {S, K, F, D, C, model, scene, past, paint, beat, load, save, picked, ask, lastLot, flush};
 recall(); D.start(); setInterval(beat, 1000); setInterval(() => { if (!document.hidden) paint(); }, 500); paint();
 })();

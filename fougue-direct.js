@@ -67,7 +67,7 @@ function readRug(d, c) {
   const supply = +d.token?.supply, known = d.knownAccounts ?? {}, real = (d.topHolders ?? []).filter((h) => h.owner !== c.pool && !['AMM', 'LOCKER'].includes(known[h.owner]?.type)).sort((a, b) => b.pct - a.pct);
   if (!(supply > 0) || !Array.isArray(d.topHolders)) return null;
   const market = (d.markets ?? []).find((m) => m.pubkey === c.pool) ?? (d.markets ?? []).find((m) => m.marketType === 'pump_fun_amm'), top10 = real.slice(0, 10).reduce((s, h) => s + (+h.pct || 0), 0);
-  return {t: Date.now(), creator: d.creator ?? '', devShare: 100 * (+d.creatorBalance || 0) / supply, devAccount: (d.topHolders.find((h) => h.owner === d.creator) ?? {}).address ?? '', top10, top10First: c.rug?.top10First ?? top10, holders: d.totalHolders ?? 0,
+  return {t: Date.now(), supply, creator: d.creator ?? '', devShare: 100 * (+d.creatorBalance || 0) / supply, devAccount: (d.topHolders.find((h) => h.owner === d.creator) ?? {}).address ?? '', top10, top10First: c.rug?.top10First ?? top10, holders: d.totalHolders ?? 0,
     locked: +market?.lp?.lpLockedPct || 0, mintable: !!(d.mintAuthority ?? d.token?.mintAuthority), freezable: !!(d.freezeAuthority ?? d.token?.freezeAuthority), tax: +d.transferFee?.pct || 0,
     linked: 100 * (d.insiderNetworks ?? []).reduce((s, n) => s + (+(n.currentHolding ?? n.tokenAmount) || 0), 0) / supply, badDev: (d.risks ?? []).some((r) => /creator history/i.test(r.name)), decimals: d.token?.decimals ?? 6};
 }
@@ -130,7 +130,7 @@ async function sync(list) {
 }
 /** Nombre de décimales du jeton : 6 presque toujours, confirmé par RugCheck. */
 function rescale(c) { const unit = 10 ** (c.rug?.decimals ?? c.dec); if (c.unit && c.unit !== unit) { c.B *= c.unit / unit; for (const x of c.tape) x.p *= unit / c.unit; } return c.unit = unit; }
-function settle(c, B, Q, slot) {
+function settle(c, B, Q, slot, exact) {
   const unit = rescale(c);
   const b = B / unit, q = Q / 1e9, now = Date.now(), dB = b - c.B, dQ = q - c.Q, first = !(c.B > 0), price = q / b;
   c.slot = {B: slot, Q: slot}; c.got = {B: 0, Q: 0}; c.next = {}; clearTimeout(c.timer); c.synced = now;
@@ -139,14 +139,14 @@ function settle(c, B, Q, slot) {
   if (Math.abs(dQ) < 1e-4) return;
   const swap = (dQ > 0) !== (dB > 0);  // achat ou vente ; sinon quelqu'un remplit ou vide la caisse
   c.tape.push({t: now, p: price, q: swap ? dQ : 0, n: swap ? Math.abs(dB) : 0});
-  if (swap) { D.swaps++; c.last = {t: now, q: dQ}; const share = 100 * Math.abs(dB) * unit / (c.dev?.supply ?? 1e15); if (share >= 0.5) c.big = {t: now, buy: dQ > 0, share, sol: Math.abs(dQ)}; D.onChange(c, dQ); }
+  if (swap) { D.swaps++; c.last = {t: now, q: dQ}; const share = c.rug ? 100 * Math.abs(dB) * unit / c.rug.supply : 0; if (exact && share >= 0.5) c.big = {t: now, buy: dQ > 0, share}; D.onChange(c, dQ); }
   if (c.tape.length > 2000 || c.tape[0].t < now - 40 * MIN) c.tape = c.tape.filter((x) => x.t > now - 30 * MIN).slice(-1600);
 }
 /** Les deux caisses changent ensemble, mais arrivent en deux messages : on attend la paire. */
 function change(c, side, raw, slot) {
   if (slot < c.slot[side]) return;
   c.next[side] = raw; c.got[side]++; c.slot[side] = slot; clearTimeout(c.timer);
-  const done = () => settle(c, c.next.B ?? Math.round(c.B * c.unit), c.next.Q ?? Math.round(c.Q * 1e9), Math.max(c.slot.B, c.slot.Q));
+  const done = () => settle(c, c.next.B ?? Math.round(c.B * c.unit), c.next.Q ?? Math.round(c.Q * 1e9), Math.max(c.slot.B, c.slot.Q), true);
   if (c.got.B === c.got.Q && c.B > 0) done(); else c.timer = setTimeout(done, 400);
 }
 const asked = new Map(), subs = new Map(), queue = [];
