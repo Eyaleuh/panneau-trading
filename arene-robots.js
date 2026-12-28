@@ -1,0 +1,18 @@
+/* Les cinq robots de l'arène, dessinés. Aucune décision ici. */
+(function (root) {
+  'use strict';
+  const eyes = (x1, x2, y, h = 7) => `<g class="eyes"><rect x="${x1}" y="${y}" width="4" height="${h}" rx="2"/><rect x="${x2}" y="${y}" width="4" height="${h}" rx="2"/></g>`;
+  const visor = '<rect x="13" y="20" width="22" height="13" rx="6.5" class="dark"/>';
+  const DRAW = {
+    radar: `<g class="dish"><path d="M13 5a11.5 11.5 0 0 0 22 0z" class="body"/><path d="M24 5V1.5" class="wire"/><circle cx="24" cy="1.6" r="1.6" class="lamp"/></g><path d="M24 12v4" class="wire"/><rect x="9" y="15" width="30" height="26" rx="10" class="body"/>${visor}${eyes(18, 26, 23)}`,
+    fusee: `<g class="flame"><path d="M16 40h5.4L18.7 47z"/><path d="M26.6 40H32l-2.7 7z"/><path d="M20.6 40h6.8L24 47.6z"/></g><path d="M4.5 40 10 26v14zM43.5 40 38 26v14z" class="deep"/><path d="M24 1.5c8 4.6 14.6 12 14.6 22V34a7 7 0 0 1-7 7H16.4a7 7 0 0 1-7-7V23.5c0-10 6.6-17.4 14.6-22z" class="body"/>${visor}${eyes(18, 26, 23)}`,
+    plongeur: `<path d="M37 27h2.5a3.5 3.5 0 0 0 3.5-3.5V6" class="tube"/><rect x="9" y="11" width="29" height="30" rx="11" class="body"/><rect x="11" y="17" width="25" height="17" rx="8.5" class="rim"/><rect x="14" y="20" width="19" height="11" rx="5.5" class="dark"/>${eyes(17.5, 25.5, 22.5, 6)}<path d="M14 45.5q2.5-2.6 5 0t5 0 5 0 5 0" class="wave"/>`,
+    surfeur: `<g class="board"><path d="M3 43.5c6-3.4 36-3.4 42 0-6 4.4-36 4.4-42 0z" class="deep"/></g><path d="M13 16C12 7 20 3 30 5c-2 2-2 4 1 6z" class="deep"/><rect x="9" y="12" width="30" height="27" rx="11" class="body"/><path d="M11 20h26v4.5a7 7 0 0 1-7 7h-1a5 5 0 0 1-5-4 5 5 0 0 1-5 4h-1a7 7 0 0 1-7-7z" class="dark"/>${eyes(16, 28, 21.5, 6)}`,
+    de: `<rect x="7" y="9" width="34" height="33" rx="8" class="body"/><g class="pips"><circle cx="24" cy="25.5" r="2.7"/><circle cx="15" cy="34.5" r="2.7"/><circle cx="33" cy="34.5" r="2.7"/></g>${eyes(13, 31, 13, 8)}`,
+  };
+  /** Le dessin d'un robot. `state` : cherche, tient, dort. */
+  const svg = (id, state = 'cherche') => `<svg viewBox="0 0 48 48" class="bot ${id} ${state}" aria-hidden="true">${DRAW[id]}</svg>`;
+  /** Couleurs : [sur le terrain sombre, sur une carte claire, foncée]. Quatre couleurs que les daltoniens distinguent ; le Dé, qui sert de témoin, est neutre. */
+  const COLORS = { radar: ['#ffd23f', '#d9a400', '#a87b00'], fusee: ['#f0532d', '#d9431f', '#9c2d11'], plongeur: ['#5a8dff', '#2f6fe0', '#2450a8'], surfeur: ['#1fc9a4', '#00a89d', '#0b7f6c'], de: ['#e6efe9', '#5b6962', '#9fb0a6'] };
+  root.Robots = { svg, COLORS };
+})(window);

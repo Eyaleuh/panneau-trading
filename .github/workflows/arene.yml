@@ -1,0 +1,32 @@
+# Calcule le compte officiel de l'arène, en argent fictif, et le range dans la branche « arene » : la page le lit là.
+# L'horaire de GitHub saute des passages : la page rattrape alors toute seule.
+name: Arène
+on:
+  schedule:
+    - cron: "8,23,38,53 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["arene*.js", ".github/workflows/arene.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: arene
+jobs:
+  compte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - name: Reprendre le dernier compte
+        run: |
+          code=0; git ls-remote --exit-code --heads origin arene > /dev/null || code=$?
+          if [ $code -eq 0 ]; then git fetch -q --depth 1 origin arene; git show FETCH_HEAD:etat.json > etat.json
+          elif [ $code -ne 2 ]; then echo "La branche ne répond pas"; exit 1; fi
+      - name: Jouer les tours finis
+        run: node arene-tour.js etat.json
+      - name: Ranger le compte
+        run: |
+          tree=$(printf '100644 blob %s\tetat.json\n' "$(git hash-object -w etat.json)" | git mktree)
+          commit=$(git -c user.name="Arène" -c user.email="arene@users.noreply.github.com" commit-tree "$tree" -m "Compte de l'arène")
+          git push -q --force origin "$commit:refs/heads/arene"
