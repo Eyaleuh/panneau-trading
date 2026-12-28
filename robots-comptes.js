@@ -9,7 +9,7 @@
     ...A.ROBOTS.map((r) => ({ id: r.id, name: r.name, what: r.how, href: `arene.html#${r.id}`, place: 'Arène' })),
     { id: 'panique', name: 'Panique', what: 'Achète les memecoins connus pendant une panique, et revend une heure après.', href: 'panique.html', place: 'Panique' },
     { id: 'fougue', name: 'Fougue', what: 'Achète des memecoins tout neufs, si leur score est bon.', href: 'memecoins.html', place: 'Memecoins neufs' },
-    { id: 'trading', name: 'Trading', what: 'Applique tes règles sur BTC, ETH, SOL, DOGE et SHIB.', href: './', place: 'Trading' },
+    { id: 'trading', name: 'Trading', what: 'Applique tes règles sur BTC, ETH, SOL, DOGE et SHIB.', href: 'trading.html', place: 'Trading' },
   ];
 
   /** Les six de l'arène. `s` : le compte, déjà avancé à maintenant ; `price` : le prix du moment ; `now` : l'heure de Binance. */

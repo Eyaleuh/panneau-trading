@@ -1,3 +1,3 @@
-# Trading en direct
+# Tous les robots
 
-Panneau de trading en temps réel, en argent fictif. Vrais prix publics, aucune clé, aucun ordre réel.
+Des robots de trading en argent fictif, sur un seul écran. Vrais prix publics, aucune clé, aucun ordre réel.

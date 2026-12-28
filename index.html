@@ -2,807 +2,96 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Trading en direct</title>
+<title>Tous les robots</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eceeed">
 <meta name="robots" content="noindex, nofollow">
-<meta name="description" content="Panneau de trading en temps réel, en argent fictif. Vrais prix publics, aucune clé, aucun ordre réel.">
+<!-- Lecture seule : la page lit des prix publics et la mémoire de cet appareil. Ni compte, ni portefeuille, ni clé, ni ordre réel. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; connect-src https://data-api.binance.vision wss://data-stream.binance.vision https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Crect width='34' height='34' rx='9' fill='%23cfe6ee'/%3E%3Cpath d='M0 19q4.25-4 8.5 0t8.5 0 8.5 0 8.5 0V25a9 9 0 0 1-9 9H9a9 9 0 0 1-9-9z' fill='%23176584'/%3E%3Ccircle cx='12' cy='11' r='4.5' fill='%23d9431f'/%3E%3Ccircle cx='23' cy='26' r='3.5' fill='%23ffd23f'/%3E%3C/svg%3E">
+<meta name="description" content="Des robots de trading en argent fictif, sur un seul écran. Vrais prix publics, aucune clé, aucun ordre réel.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Trading en direct">
+<meta name="apple-mobile-web-app-title" content="Robots">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-192.png">
-<style>.pages{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.pages a{display:grid;place-items:center;min-height:44px;padding:0 16px;color:var(--dim);text-decoration:none;white-space:nowrap}@media(max-width:420px){.pages a{flex:1 1 auto;padding:0 5px;font-size:14px}}@media(max-width:350px){.pages a{padding:0 3px;font-size:13px}}
-.pages a[aria-current]{background:var(--ink);color:var(--bg);font-weight:600}.pages .s{display:none}@media(max-width:760px){.pages .l{display:none}.pages .s{display:inline}}</style>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d0e18">
-<!-- La page ne peut parler qu'aux prix publics de Binance et de Coinbase, et aux polices de Google : ni compte, ni clé, ni ordre réel. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; connect-src https://data-api.binance.vision wss://data-stream.binance.vision https://api.exchange.coinbase.com wss://ws-feed.exchange.coinbase.com">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233a48ff'/%3E%3Cpath d='M9 7v18M9 12v8M16 5v20M16 9v10M23 9v17M23 13v8' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M9 12v7M16 9v9M23 14v7' stroke='%23fff' stroke-width='5'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="robots-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=DM+Mono:wght@400;500&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#0d0e18;--raise:#151727;--line:#282b43;--ink:#eef0fb;--dim:#9fa5c4;--blue:#3a48ff;--sky:#a3acff;--up:#3fd6a4;--down:#ff7a6d;
---num:"Source Serif 4",Georgia,"Times New Roman",serif;--ui:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-*{box-sizing:border-box;min-width:0}
-[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--ui);overflow-x:clip;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
-h1,h2,p,dl,dd,ol{margin:0;padding:0}
-h1{font:500 22px/1.2 var(--num)}
-h2{font-size:15px;font-weight:600;line-height:1.3}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
-button:disabled{cursor:not-allowed;opacity:.45}
-:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
-canvas{display:block;width:100%;touch-action:pan-y}
-a{color:var(--sky)}
-.n{font-family:var(--num);font-weight:500;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
-.dim{color:var(--dim)}.up{color:var(--up)}.down{color:var(--down)}
-.pad{padding:20px 24px}
-.act{min-height:44px;padding:0 18px;border-radius:6px;background:var(--blue);color:#fff;font-weight:600}
-.act:hover:not(:disabled){background:#505cff}
-.ghost{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);font-weight:500}
-.ghost:hover:not(:disabled){border-color:var(--sky)}
-.danger:hover:not(:disabled){border-color:var(--down);color:var(--down)}
+:root{--page:#eceeed;--card:#fcfbf6;--ink:#14211b;--dim:#5b6962;--line:#dfe3df;--gain:#00a651;--gaintxt:#00713a;--loss:#d92d20;--losstxt:#c0261a;--blue:#2e6be6;--big:"Bricolage Grotesque",system-ui,sans-serif;--mono:"DM Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--page);color:var(--ink);font:15px/1.4 var(--big);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}h2{font-size:15px;font-weight:700;white-space:nowrap}button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.m{font-family:var(--mono);font-variant-numeric:tabular-nums}.dim{color:var(--dim)}.up{color:var(--gaintxt)}.down{color:var(--losstxt)}[hidden]{display:none!important}:focus-visible{outline:2.5px solid var(--blue);outline-offset:2px;border-radius:8px}
+.card{background:var(--card);border-radius:20px;padding:16px 18px;box-shadow:0 1px 1px rgba(20,33,27,.05),0 8px 22px -14px rgba(20,33,27,.28)}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin-bottom:8px;min-height:28px}.top .m{flex:none;font-size:13px;color:var(--dim);white-space:nowrap}
+header{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;padding:14px 22px 12px;max-width:1560px;margin:auto}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:25px;letter-spacing:-.02em;white-space:nowrap}.brand svg{width:32px}
+.badge{font:500 13px var(--mono);border:1.6px solid var(--blue);color:#1f55c4;border-radius:6px;padding:4px 9px}
+nav{display:flex;gap:4px;background:#dfe3e1;border-radius:12px;padding:4px}nav a{display:grid;place-items:center;min-height:44px;padding:0 14px;border-radius:9px;color:var(--dim);text-decoration:none;font-weight:500;white-space:nowrap}nav a[aria-current]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(20,33,27,.18)}nav .s,.brand .s{display:none}
+#status{margin-left:auto;display:flex;align-items:center;gap:8px}#status i{width:9px;height:9px;border-radius:50%;background:#a5b1ab;flex:none}#status.on i{background:var(--gain)}#status.off i{background:var(--loss)}#status.off{color:var(--losstxt);font-weight:500}
+main{display:grid;grid-template-columns:minmax(0,2.05fr) minmax(0,1fr);gap:14px;padding:0 20px 28px;max-width:1560px;margin:auto}#sea,.know{grid-column:1/-1}
 
-header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:max(14px,env(safe-area-inset-top)) 24px 14px;border-bottom:1px solid var(--line)}
-#status{display:flex;align-items:center;gap:9px;margin-left:auto}
-#dot{width:9px;height:9px;border-radius:50%;background:var(--dim)}
-#status.live #dot{background:var(--up)}#status.off #dot{background:var(--down)}
+#sea{position:relative;height:min(660px,max(560px,calc(100vh - 170px)));border-radius:28px;overflow:hidden;background:linear-gradient(#f7f1e1,#e3eef0 34%,#c9e3ec);box-shadow:0 14px 34px -20px rgba(10,50,70,.6);--level:300px}
+#deep{position:absolute;left:0;right:0;top:var(--level);bottom:0;background:linear-gradient(#5fb0c6,#1f7391 34%,#0c3f5c 78%,#082c43);transition:top 1s cubic-bezier(.3,.8,.3,1)}
+#water{position:absolute;left:0;right:0;top:var(--level);bottom:0;pointer-events:none;background:linear-gradient(rgba(120,200,218,.12),rgba(24,104,136,.3) 40%,rgba(8,44,68,.5));transition:top 1s cubic-bezier(.3,.8,.3,1)}
+.swell{position:absolute;left:0;top:-13px;width:200%;height:14px;animation:flow 11s linear infinite}.swell.b{top:-9px;animation-duration:17s;animation-direction:reverse;opacity:.55}@keyframes flow{to{transform:translateX(-50%)}}
+#top{position:relative;z-index:5;display:flex;justify-content:space-between;gap:24px;padding:22px 28px 0;pointer-events:none}#say{font-size:31px;line-height:1.12;font-weight:800;letter-spacing:-.022em;max-width:25ch;text-wrap:balance}#hint{margin-top:6px;color:#4a5a55;font-size:15.5px}
+#facts{display:flex;flex:none;gap:28px;text-align:right}#facts div{display:flex;flex-direction:column-reverse}#facts dd{font-size:27px;font-weight:800;letter-spacing:-.02em;line-height:1.1}#facts dt{font-size:13.5px;color:#4a5a55;white-space:nowrap}
+#marks span{position:absolute;left:0;right:0;border-top:1px dashed rgba(20,60,75,.16);transition:top 1s cubic-bezier(.3,.8,.3,1)}#marks b{position:absolute;left:16px;top:-9px;font:500 12px var(--mono);color:#4a6670;background:none}#marks .wet{border-color:rgba(255,255,255,.13)}#marks .wet b{color:rgba(232,246,250,.88)}#marks .zero{border:0;z-index:4}#marks .zero b{top:7px;color:#fff;font-weight:500}
+#divers{position:absolute;inset:0;z-index:1}#divers li{position:absolute;left:0;top:0;width:var(--size);height:var(--size);margin:calc(var(--size)/-2) 0 0 calc(var(--size)/-2);transition:transform 1s cubic-bezier(.3,.8,.3,1)}#divers a{display:block;width:100%;height:100%;border-radius:18px;position:relative}
+#divers .bob{display:block;width:100%;height:100%;animation:bob 4.2s ease-in-out infinite alternate;animation-delay:var(--wait)}@keyframes bob{from{transform:translateY(-3.5px) rotate(-3deg)}to{transform:translateY(3.5px) rotate(3deg)}}
+#divers .extra{position:absolute;pointer-events:none;display:none}#divers .balloon{left:50%;bottom:92%;width:58%;margin-left:-29%}#divers .buoy{left:-9%;top:58%;width:118%}#divers .up .balloon,#divers .calm .buoy{display:block}#divers .asleep .face{filter:grayscale(1);opacity:.45}#divers .asleep .buoy{opacity:.6}
+#divers .air{position:absolute;left:62%;top:4%;width:8px;height:8px;border-radius:50%;border:1.5px solid rgba(255,255,255,.85);opacity:0}#divers .under .air{animation:rise 3.4s ease-in infinite;animation-delay:var(--wait)}#divers .under .air+.air{left:74%;width:5px;height:5px;animation-delay:calc(var(--wait) + 1.1s)}#divers .under .air+.air+.air{left:54%;width:4px;height:4px;animation-delay:calc(var(--wait) + 2.2s)}@keyframes rise{0%{opacity:0;transform:none}15%{opacity:.9}100%{opacity:0;transform:translate(6px,-62px)}}
+#tags{position:absolute;inset:0;z-index:4;pointer-events:none}#tags li{position:absolute;left:0;top:0;text-align:center;white-space:nowrap;line-height:1.18;transition:transform 1s cubic-bezier(.3,.8,.3,1)}#tags b{display:block;font-weight:700;font-size:16px}#tags span{font:500 14px var(--mono)}#tags .wet{color:#fff}#tags .asleep{opacity:.75}
+.catching #tags span{opacity:.5}
+.bot{display:block;width:100%;height:100%;overflow:visible}.bot .body{fill:var(--c)}.bot .deep{fill:var(--d)}.bot .dark{fill:#0b1410}.bot .rim{fill:#dcebe4}.bot .eyes rect{fill:#eafff5}.bot .wire{stroke:var(--c);stroke-width:2.4;stroke-linecap:round;fill:none}.bot .lamp,.bot .white{fill:#fff}.bot .tube{stroke:var(--d);stroke-width:4;stroke-linecap:round;fill:none}.bot .wave{stroke:var(--c);stroke-width:2;fill:none;stroke-linecap:round;opacity:.7}.bot .flame path{fill:#ffc35c}.bot.de .pips circle,.bot.de .eyes rect{fill:var(--p)}.bot .lens{fill:#0b1410;stroke:#fbeeff;stroke-width:2}.bot .glass{stroke:#fbeeff;stroke-width:2;fill:none}.bot .tassel path{stroke:#ffc35c;stroke-width:2.2;stroke-linecap:round}.bot .tassel circle{fill:#ffc35c}
+.bot.panique .eyes rect{fill:#ffb95e}.bot .bulb{fill:#3ddc8c}.bot .pulse{stroke:#d92d20;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.bot .curl{stroke:var(--c);stroke-width:3.6;fill:none;stroke-linecap:round}.bot.fougue .eyes rect{fill:#0b1410}.bot .smile{stroke:#fff;stroke-width:1.8;fill:none;stroke-linecap:round}.bot .candle path{stroke-width:1.6}.bot .candle.up path{stroke:#3ddc8c}.bot .candle.up rect{fill:#3ddc8c}.bot .candle.down path{stroke:#ff7a6b}.bot .candle.down rect{fill:#ff7a6b}#divers .de .body,#divers .panique .body{stroke:rgba(20,50,60,.28);stroke-width:1.2}
 
-#coins,#watch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}
-.tab{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 16px;align-items:center;text-align:left;padding:14px 24px;border-right:1px solid var(--line)}
-.tab:last-child{border:0}
-.tab:hover{background:var(--raise)}
-.tab[aria-pressed=true],.tab[aria-pressed=true]:hover{background:var(--blue);color:#fff}
-.tab[aria-pressed=true] *{color:#fff}
-#watchbar h2{padding:8px 24px 2px;font-size:13px;font-weight:500;color:var(--dim)}
-#coins{grid-template-columns:repeat(5,minmax(0,1fr))}
-#watch{grid-template-columns:repeat(6,minmax(0,1fr))}
-#watch .tab{gap:0 14px;padding:4px 24px 10px;line-height:1.35}
-#watch .tab small{display:none}
-#watch .n{font-size:18px}
-#watch canvas{grid-column:2;grid-row:1/4;height:38px}
-#coins .n{font-size:23px;line-height:1.2}
-#coins canvas{grid-column:2;grid-row:1/4;height:52px}
-.tab b{font-weight:600}#coins small{font-size:13px}
-
-main{display:grid;grid-template-columns:minmax(0,1fr) 348px}
-#market{border-right:1px solid var(--line);display:flex;flex-direction:column}
-#head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;padding:20px 24px 8px}
-#price{font-size:clamp(44px,7vw,84px);line-height:1;letter-spacing:-.01em}
-#pricerow{line-height:1}
-#price i{font-style:normal;animation:tick .9s ease-out both}
-#price i.up{--c:var(--up)}#price i.down{--c:var(--down)}
-@keyframes tick{from{color:var(--c)}to{color:var(--ink)}}
-#facts{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:10px}
-#frames{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-#frames button{min-height:44px;padding:0 14px;color:var(--dim);border-right:1px solid var(--line)}
-#frames button:last-child{border:0}
-#frames [aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
-#chartbox{position:relative;flex:1;min-height:360px}
-#chart{position:absolute;inset:0;height:100%}
-#tip{position:absolute;top:8px;left:24px;display:flex;flex-wrap:wrap;gap:0 14px;padding:4px 10px;background:var(--raise);border-radius:5px;font-size:13px;pointer-events:none}
-#flowhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 18px;padding:12px 24px 0;border-top:1px solid var(--line)}
-#flow{height:104px}
-
-#watchbox{order:-1}#watchbox p{margin-top:8px}#gauges .hit .n{font-weight:700}#watchbox a{display:inline-block;padding:10px 0;margin-top:6px}
-#account{display:flex;flex-direction:column}
-#account section{border-bottom:1px solid var(--line)}
-#account section:last-child{border:0;flex:1}
-#capital{font-size:44px;line-height:1.1;margin-top:4px}
-#curve{height:56px;margin-top:12px}
-.limit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin-top:12px}
-.bar{grid-column:1/-1;height:5px;border-radius:3px;background:var(--line);overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--sky);transition:width .3s}
-.pips{display:flex;gap:6px}.pips i{width:22px;height:9px;border-radius:2px;background:var(--line)}.pips i.on{background:var(--sky)}
-fieldset{border:0;margin:12px 0 0;padding:0}legend{padding:0;margin-bottom:6px;color:var(--dim)}
-#stops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-#stops label{position:relative;display:grid;place-items:center;min-height:44px;border:1px solid var(--line);border-radius:6px;cursor:pointer}
-#stops input{position:absolute;inset:0;opacity:0;cursor:pointer}
-#stops label:has(:checked){border-color:var(--sky);background:var(--raise);font-weight:600}
-#stops label:has(:focus-visible){outline:2px solid var(--sky);outline-offset:2px}
-#preview{margin:12px 0;min-height:46px}
-#buy{width:100%;min-height:52px;font-size:16px}
-#why{margin-top:10px;color:var(--down)}
-
-#desk,#auto{border-top:1px solid var(--line)}
-.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
-table{width:100%;border-collapse:collapse;margin-top:10px}
-th{font-weight:500;color:var(--dim);text-align:right;padding:8px 12px 8px 0;font-size:13px;border-bottom:1px solid var(--line)}
-td{text-align:right;padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}
-th:first-child,td:first-child{text-align:left}th:last-child,td:last-child{padding-right:0}
-tr.new{animation:new 2.5s ease-out both}@keyframes new{from{background:var(--blue)}to{background:transparent}}
-td .n{font-size:17px}td small{display:block;color:var(--dim);font-size:13px}
-#rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px;list-style:none;margin-top:6px}
-#rules li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 14px;padding:14px 0;border-bottom:1px solid var(--line)}
-#rules li:first-child{grid-column:1/-1}
-#rules p{color:var(--dim)}#rules .bar{margin:8px 0 4px;height:7px}
-.switch{position:relative;width:52px;height:44px}
-.switch::before{content:"";position:absolute;left:0;top:9px;width:48px;height:26px;border-radius:13px;background:var(--line);transition:background .2s}
-.switch::after{content:"";position:absolute;left:3px;top:12px;width:20px;height:20px;border-radius:50%;background:var(--ink);transition:transform .2s}
-.switch[aria-checked=true]::before{background:var(--blue)}.switch[aria-checked=true]::after{transform:translateX(22px)}
-
-footer{display:grid;grid-template-columns:minmax(0,1fr) 348px;border-top:1px solid var(--line)}
-footer>section:first-child{border-right:1px solid var(--line)}
-#log{list-style:none;margin-top:8px;max-height:300px;overflow-y:auto}
-#log li{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
-#log .none{display:block;border:0}
-p+#know{margin-top:20px}
-#next{font-size:34px;line-height:1.2;margin:6px 0}
-@media(max-width:1100px){#watch canvas,#coins canvas{display:none}}
-@media(max-width:900px){main,footer{grid-template-columns:minmax(0,1fr)}#market,footer>section:first-child{border-right:0}#account,footer>section+section{border-top:1px solid var(--line)}#chartbox{min-height:320px}#rules{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:640px){.pad,header,#head{padding-left:16px;padding-right:16px}#flowhead{padding:12px 16px 0}#status{margin-left:0}.tab{display:block;padding:12px 10px}.tab>*{display:block}#coins canvas,#coins small{display:none}#coins .n{font-size:18px}#coins{grid-template-columns:repeat(6,minmax(0,1fr))}#coins .tab{grid-column:span 2}#coins .tab:nth-child(3){border-right:0}#coins .tab:nth-child(n+4){grid-column:span 3;border-top:1px solid var(--line)}#watchbar h2{padding:8px 16px 0}#watch{display:flex;overflow-x:auto;scrollbar-width:none}#watch .tab{flex:0 0 104px;padding:4px 10px 10px}#watch .tab:first-child{padding-left:16px}#frames{width:100%}#frames button{flex:1;padding:0}#tip{left:16px}
-thead{display:none}tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line)}td{border:0;padding:2px 0;text-align:left}td:nth-child(even){text-align:right}td[data-l]::before{content:attr(data-l) " ";color:var(--dim);font-size:13px}
-#log li{grid-template-columns:64px minmax(0,1fr)}#log .n{grid-column:2}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#list li+li{border-top:1px solid var(--line)}#list a{display:grid;grid-template-columns:22px 46px minmax(0,1fr) 132px 108px 78px 14px;gap:4px 14px;align-items:center;padding:11px 0;color:inherit;text-decoration:none;border-radius:10px}#list a:hover b{text-decoration:underline;text-underline-offset:3px}#list .n{font-weight:800;font-size:18px;color:var(--dim)}#list .face{width:46px;height:46px}#list b{font-weight:700;font-size:16.5px}#list p{font-size:13.5px;color:var(--dim);line-height:1.33}#list .now{color:var(--ink)}#list .v{font-size:16px;font-weight:500;text-align:right;white-space:nowrap}#list .g{font-size:14px;font-weight:500;text-align:right;white-space:nowrap}#list .go{width:9px;height:9px;border:solid #9aa7a0;border-width:2px 2px 0 0;transform:rotate(45deg)}#list .quiet .face{filter:grayscale(1);opacity:.5}#list .quiet .v{color:var(--dim)}
+.spark{display:block;width:100%;height:38px;overflow:visible}.spark .base{stroke:#c3ccc6;stroke-dasharray:3 4}.spark path{fill:none;stroke:#6f7e76;stroke-width:1.7;stroke-linejoin:round}
+#trades li:not(.none){display:grid;grid-template-columns:44px 28px minmax(0,1fr) auto 74px;gap:10px;align-items:center;min-height:41px;border-top:1px solid var(--line)}#trades li:first-child{border:0}#trades .face{width:28px;height:28px}#trades b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#trades .m{font-size:13px;white-space:nowrap}#trades .g{text-align:right;font-weight:500}#trades .new{animation:arrive 2.2s ease-out}@keyframes arrive{from{background:#fff1bd}to{background:transparent}}.none{color:var(--dim);padding:4px 0}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 34px;margin-top:4px;color:var(--dim)}.know h3{font-size:15px;font-weight:700;color:var(--ink);margin-bottom:4px}
+@media(max-width:1180px){main{grid-template-columns:minmax(0,1fr)}.notes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){header{padding:12px 14px;gap:10px 12px}nav{order:5;flex-basis:100%}nav a{flex:1 1 auto;padding:0 5px;font-size:14px}nav .l,.brand .l{display:none}nav .s,.brand .s{display:inline}.swell{width:640%;animation-duration:34s}.swell.b{animation-duration:47s}#divers .buoy{left:-3%;width:106%}#divers .balloon{width:44%;margin-left:-22%}main{padding:0 12px 20px}
+#sea{height:max(520px,calc(100svh - 190px));max-height:640px;border-radius:24px}#top{padding:16px 16px 0;flex-direction:column;gap:10px}#say{font-size:23px;max-width:none}#hint{font-size:14px;margin-top:4px}#facts{text-align:left;gap:22px}#facts div{flex-direction:row-reverse;justify-content:flex-end;align-items:baseline;gap:6px}#facts dd{font-size:16px}#facts dt{font-size:13px}#marks b{left:8px;font-size:11.5px}#tags b{font-size:12px;letter-spacing:-.015em}#tags span{font:500 11.5px var(--big);font-variant-numeric:tabular-nums}
+#list a{grid-template-columns:42px minmax(0,1fr) auto;gap:2px 12px;padding:12px 0}#list .n,#list .go{display:none}#list .face{width:42px;height:42px;grid-row:1/3}#list .text{grid-column:2;grid-row:1/3}#list .v{grid-column:3;grid-row:1;align-self:end;font-size:15px}#list .g{grid-column:3;grid-row:2;align-self:start}#list .spark{display:none}.notes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:350px){nav a{font-size:13px;padding:0 3px;min-width:44px}header{gap:8px}.brand{font-size:20px;gap:6px}.brand svg{width:26px}.badge{font-size:11.5px;padding:3px 6px}#status{font-size:13.5px;gap:6px}#say{font-size:21px}#tags b{font-size:11.5px}#facts{gap:14px}}
+@media(prefers-reduced-motion:reduce){.swell,#divers .bob,#divers .under .air{animation:none!important}#divers li,#tags li,#marks span,#water,#deep{transition:none}#trades .new{animation:none}}
 </style>
 </head>
 <body>
 <header>
-  <h1>Trading en direct</h1>
-  <nav class="pages" aria-label="Pages"><a href="robots.html">Tous</a><a href="./" aria-current="page">Trading</a><a href="memecoins.html"><span class="l">Memecoins neufs</span><span class="s">Neufs</span></a><a href="panique.html">Panique</a><a href="arene.html">Arène</a></nav>
-  <p id="status" role="status"><span id="dot"></span><span id="state">Connexion à Binance…</span></p>
-  <p class="n" id="clock"></p>
+  <h1 class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><clipPath id="round"><rect width="34" height="34" rx="9"/></clipPath><g clip-path="url(#round)"><path fill="#cfe6ee" d="M0 0h34v34H0z"/><path d="M0 19q4.25-4 8.5 0t8.5 0 8.5 0 8.5 0v15H0z" fill="#176584"/></g><circle cx="12" cy="11" r="4.5" fill="#d9431f"/><circle cx="23" cy="26" r="3.5" fill="#ffd23f"/></svg><span class="l">Tous les robots</span><span class="s">Robots</span></h1>
+  <span class="badge" title="Argent fictif, vrais prix">SIMULATION</span>
+  <nav aria-label="Pages"><a href="./" aria-current="page">Tous</a><a href="trading.html">Trading</a><a href="memecoins.html"><span class="l">Memecoins neufs</span><span class="s">Neufs</span></a><a href="panique.html">Panique</a><a href="arene.html">Arène</a></nav>
+  <p id="status" role="status"><i></i><span id="state">Connexion…</span></p>
 </header>
-
-<nav id="coins" aria-label="Choisir un marché"></nav>
-<section id="watchbar">
-  <h2>Sous surveillance, sans achat</h2>
-  <nav id="watch" aria-label="Choisir une crypto surveillée"></nav>
-</section>
-
 <main>
-  <section id="market" aria-label="Marché en direct">
-    <div id="head">
-      <div>
-        <p id="pricerow"><span class="n" id="price">—</span> <span class="dim" id="unit">USDT</span></p>
-        <p id="facts" class="dim"></p>
-      </div>
-      <div id="frames" role="group" aria-label="Durée d’une bougie"></div>
-    </div>
-    <div id="chartbox">
-      <canvas id="chart" role="img" aria-label="Bougies du marché choisi, en direct"></canvas>
-      <p id="tip" hidden></p>
-    </div>
-    <div id="flowhead">
-      <h2>Chaque échange de la dernière minute</h2>
-      <p id="flowsum" class="dim"></p>
-    </div>
-    <canvas id="flow" role="img" aria-label="Achats au-dessus, ventes en dessous, sur la dernière minute"></canvas>
+  <section id="sea" aria-label="Qui gagne, qui perd">
+    <div id="deep"></div>
+    <div id="marks" aria-hidden="true"></div>
+    <ul id="divers"></ul>
+    <div id="water" aria-hidden="true"><svg class="swell b" preserveAspectRatio="none" viewBox="0 0 1600 14"><path fill="#8fcfdd" d=""/></svg><svg class="swell" preserveAspectRatio="none" viewBox="0 0 1600 14"><path fill="#5fb0c6" d=""/></svg></div>
+    <ul id="tags" aria-hidden="true"></ul>
+    <div id="top"><div><p id="say">J'appelle les robots…</p><p id="hint">Au-dessus de l'eau, il gagne. En dessous, il perd.</p></div><dl id="facts"><div><dt>achats en cours</dt><dd id="open">–</dd></div><div><dt>trades terminés</dt><dd id="done">–</dd></div></dl></div>
   </section>
-
-  <aside id="account" aria-label="Compte d’entraînement">
-    <section class="pad">
-      <h2>Compte d’entraînement, argent fictif</h2>
-      <p class="n" id="capital">—</p>
-      <p id="today" class="dim"></p>
-      <canvas id="curve" role="img" aria-label="Évolution du capital"></canvas>
-    </section>
-    <section class="pad">
-      <h2>Tes limites de sécurité</h2>
-      <div class="limit"><span class="dim">Trades ouverts</span><span class="n" id="opencount"></span><span class="pips bar" style="background:none;height:9px" id="pips"><i></i><i></i><i></i></span></div>
-      <div class="limit"><span class="dim">Perte du jour, arrêt à 2 %</span><span class="n" id="daytext"></span><span class="bar"><i id="daybar"></i></span></div>
-      <div class="limit"><span class="dim">Perte maximale par trade</span><span class="n">0,5 %</span></div>
-    </section>
-    <section class="pad" id="watchbox" hidden>
-      <h2 id="watchtitle"></h2>
-      <p id="watchtext"></p>
-      <p id="watchrisk" class="dim"></p>
-      <div id="gauges"></div>
-      <a id="watchlink" target="_blank" rel="noopener">Ouvrir le graphique sur TradingView</a>
-    </section>
-    <section class="pad" id="buybox">
-      <h2 id="buytitle">Acheter</h2>
-      <fieldset><legend>Revendre si le prix baisse de</legend>
-        <div id="stops">
-          <label><input type="radio" name="stop" value="1">1 %</label>
-          <label><input type="radio" name="stop" value="2" checked>2 %</label>
-          <label><input type="radio" name="stop" value="5">5 %</label>
-        </div>
-      </fieldset>
-      <p id="preview" class="dim"></p>
-      <button class="act" id="buy" disabled>Acheter</button>
-      <p id="why" role="alert" hidden></p>
-    </section>
-  </aside>
+  <section class="card"><div class="top"><h2>Du meilleur au pire</h2><span class="m">gain depuis le départ</span></div><ol id="list"></ol></section>
+  <section class="card"><div class="top"><h2>Derniers trades</h2></div><ul id="trades"><li class="none">J'attends les comptes…</li></ul></section>
+  <section class="card know"><div class="notes">
+    <div><h3>Jour et nuit</h3><p>Panique et les six robots de l'arène jouent même quand tout est fermé. Leur compte est le même sur tous les appareils.</p></div>
+    <div><h3>Seulement page ouverte</h3><p>Trading et Fougue ne jouent que quand leur page est ouverte. Ici, tu vois le compte gardé sur cet appareil.</p></div>
+    <div><h3>Pour comparer</h3><p>Chacun a commencé avec 1&nbsp;000&nbsp;$ fictifs, sauf Trading avec 10&nbsp;000&nbsp;$. Regarde donc le pourcentage, et le nombre de trades&nbsp;: un bon résultat sur trois trades peut être un hasard.</p></div>
+  </div></section>
 </main>
-
-<section id="desk" class="pad">
-  <div class="row">
-    <h2>Trades ouverts</h2>
-    <button class="ghost danger" id="panic">Tout vendre et éteindre les règles</button>
-  </div>
-  <p id="noopen" class="dim">Aucun pour l’instant. Achète toi-même, ou allume une règle ci-dessous.</p>
-  <table id="open" hidden>
-    <thead><tr><th>Marché</th><th>Acheté à</th><th>Prix actuel</th><th>Revente si</th><th>Montant</th><th>Résultat, frais compris</th><th></th></tr></thead>
-    <tbody></tbody>
-  </table>
-</section>
-
-<section id="auto" class="pad">
-  <h2>Règles automatiques</h2>
-  <p class="dim">Une règle allumée achète et vend toute seule tant que cette page est ouverte. Aucune n’a réussi l’examen : elles servent à voir le bot agir. Tant qu’une règle est allumée, l’écran ne s’éteint pas.</p>
-  <ol id="rules"></ol>
-</section>
-
-<footer>
-  <section class="pad">
-    <div class="row"><h2>Journal</h2><button class="ghost" id="reset">Remettre le compte à 10 000</button></div>
-    <ol id="log"></ol>
-  </section>
-  <section class="pad">
-    <h2 id="know">À savoir</h2>
-    <p class="dim">Vrais prix de Binance, et de Coinbase pour GEODNET. Argent fictif, enregistré dans ce navigateur seulement. Frais et glissement comptés : 0,20 % à chaque achat et à chaque vente, un peu plus pour SHIB. Ces résultats ne promettent aucun gain réel.</p>
-  </section>
-</footer>
-
-<script>
-'use strict';
-{
-// --- Mêmes règles que risk/wall.py ---------------------------------------------------------
-const FEE = 0.001, SLIP = 0.001, RISK = 0.005, MAX_OPEN = 3, DAY_LOSS = 0.02, MIN_ORDER = 10, START = 10000;
-const NET = (1 - SLIP) * (1 - FEE), MIN = 60e3, HOUR = 3600e3, DAY = 24 * HOUR;
-const COINS = {
-  BTC: {name: 'Bitcoin', step: 1e5}, ETH: {name: 'Ethereum', step: 1e4}, SOL: {name: 'Solana', step: 1e3},
-  DOGE: {name: 'Dogecoin', step: 1}, SHIB: {name: 'Shiba Inu', step: 1, tick: 1e-8},  // memecoins connus. `tick` : plus petit écart entre deux prix, quand il pèse lourd
-  // Surveillées, jamais achetées. `move` : alerte si le prix bouge d'autant de % en 24 h, comme dans veille/cryptos.toml.
-  COW: {name: 'CoW Protocol', watch: true, move: 15, text: 'Échanges protégés contre les robots. Valait 2,2 ans de ses revenus le 27 décembre 2026.', risk: 'Le risque : son plan de rachats de jetons plus gros n’était pas encore adopté.'},
-  JUP: {name: 'Jupiter', watch: true, move: 15, text: 'Grande plateforme d’échange de Solana. Valait 9 ans de ses revenus le 27 décembre 2026.', risk: 'Le risque : la moitié des jetons ne circulait pas encore.'},
-  ETHFI: {name: 'ether.fi', watch: true, move: 18, text: 'Carte de paiement crypto. Valait 10,8 ans de ses revenus le 27 décembre 2026.', risk: 'Le risque : les rachats de jetons votés en septembre ne se voyaient pas encore.'},
-  PYTH: {name: 'Pyth Network', watch: true, move: 18, text: 'Prix de marché vendus aux professionnels. Valait 36 ans de ses revenus le 27 décembre 2026.', risk: 'Le risque : le 19 mai 2027, environ 21 % des jetons deviennent vendables.'},
-  GEOD: {name: 'GEODNET', watch: true, coinbase: true, move: 12, text: 'GPS au centimètre pour robots et drones. Valait 13,5 ans de ses revenus le 27 décembre 2026.', risk: 'Le risque : Taïwan a retiré ses antennes en décembre 2026. S’échange peu : le prix peut rester immobile plusieurs minutes.'},
-  AERO: {name: 'Aero', watch: true, move: 15, text: 'Place d’échange née d’une fusion en octobre 2026. Valait 3,6 ans de ses revenus le 27 décembre 2026.', risk: 'Le risque : elle crée plus de jetons qu’elle n’encaisse.'},
-};
-const WATCHED = Object.keys(COINS).filter((c) => COINS[c].watch), TRADED = Object.keys(COINS).filter((c) => !COINS[c].watch);
-const FRAMES = {'1m': ['1 min', MIN], '5m': ['5 min', 5 * MIN], '1h': ['1 h', HOUR], '1d': ['1 jour', DAY]};
-const REST = 'https://data-api.binance.vision/api/v3/', STREAM = 'wss://data-stream.binance.vision/stream?streams=';
-const COINBASE = 'https://api.exchange.coinbase.com/products/', COINBASE_STREAM = 'wss://ws-feed.exchange.coinbase.com';
-
-/** Comme backtest/costs.py : quand un demi-cran pèse plus que le glissement prévu, on paie plus cher et on vend moins cher. */
-const slip = (coin, price) => COINS[coin].tick ? Math.max(SLIP, COINS[coin].tick / price / 2 + 0.0002) : SLIP;
-const paidAt = (coin, price) => { const s = slip(coin, price); return s === SLIP ? price : price * (1 + s) / (1 + SLIP); };
-const gotAt = (coin, price) => { const s = slip(coin, price); return s === SLIP ? price : price * (1 - s) / (1 - SLIP); };
-
-/** Quantité telle qu'un stop touché coûte `RISK` x capital, frais et glissement compris. Jamais plus que l'argent disponible. */
-const size = (equity, cash, price, stop) => {
-  const buy = price * (1 + SLIP) * (1 + FEE), loss = buy - stop * NET;
-  return Math.min(equity * RISK / loss, cash / buy);
-};
-
-// --- Règles automatiques : les 4 de strategies/, et une démonstration rapide ---------------
-const RULES = [
-  {id: 'demo', name: 'Démonstration rapide', text: 'Achète quand une minute finit au-dessus des 5 précédentes, revend après 5 minutes. Perd presque toujours, à cause des frais.', frame: '1m', coins: ['BTC', 'ETH', 'SOL', 'DOGE', 'SHIB'], high: true, look: 5, stop: 0.03, max: 5 * MIN, scale: 0.002},
-  {id: 'plus_haut_7j', name: 'Plus haut de 7 jours', text: 'BTC. Achète au-dessus du plus haut de la semaine, revend après 3 jours.', frame: '1h', coins: ['BTC'], high: true, look: 168, atr: 2, max: 72 * HOUR, scale: 0.08},
-  {id: 'plus_haut_30j', name: 'Plus haut de 30 jours', text: 'BTC. Achète au-dessus du plus haut du mois, revend après 7 jours.', frame: '1h', coins: ['BTC'], high: true, look: 720, atr: 2, max: 168 * HOUR, scale: 0.2},
-  {id: 'hausse_7j', name: 'Hausse de 10 % en 7 jours', text: 'BTC. Achète après une forte hausse, revend après 3 jours.', frame: '1h', coins: ['BTC'], level: 0.10, look: 168, atr: 6, max: 72 * HOUR},
-  {id: 'chute_24h', name: 'Chute de 10 % en 24 heures', text: 'BTC. Achète après une forte baisse, revend après 24 heures.', frame: '1h', coins: ['BTC'], level: -0.10, look: 24, atr: 6, max: 24 * HOUR},
-];
-const topHigh = (a, from, to) => { let m = -Infinity; for (let k = from; k < to; k++) m = Math.max(m, a[k].h); return m; };
-const atr14 = (a, i) => { let s = 0; for (let k = i - 13; k <= i; k++) s += Math.max(a[k].h - a[k].l, Math.abs(a[k].h - a[k - 1].c), Math.abs(a[k].l - a[k - 1].c)); return s / 14; };
-/** Signal de la règle à la fin de la bougie i, comme dans strategies/*.py. */
-const signal = (r, a, i) => {
-  if (i < Math.max(r.look, 14)) return {entry: false};
-  const change = a[i].c / a[i - r.look].c - 1;
-  const entry = r.high ? a[i].c > topHigh(a, i - r.look, i) : r.level > 0 ? change > r.level : change < r.level;
-  return {entry, dist: r.atr ? r.atr * atr14(a, i) : r.stop * a[i].c};
-};
-
-// --- Cryptos surveillées : mêmes règles que les alertes de veille/veille.py ----------------------
-const VOLUME = 4, VOLUME_MIN = 250e3;
-/** Plus haut, plus bas et volume habituel, sur 90 jours, sans la journée en cours. */
-const levels = (days) => {
-  const past = days.slice(0, -1).slice(-90), month = past.slice(-30);
-  return {high: Math.max(...past.map((c) => c.c)), low: Math.min(...past.map((c) => c.c)), volume: month.reduce((s, c) => s + c.v, 0) / month.length};
-};
-/** Pour chaque alerte : est-elle atteinte (`hit`), sinon à quelle distance (`near`, de 0 à 1). */
-const gauges = (coin, m, h) => {
-  const move = (m.price / m.day - 1) * 100, times = m.volume / h.volume, up = h.high / m.price - 1, down = 1 - h.low / m.price;
-  return {
-    move: {hit: Math.abs(move) >= COINS[coin].move, near: Math.abs(move) / COINS[coin].move, value: move},
-    volume: {hit: m.volume >= Math.max(VOLUME * h.volume, VOLUME_MIN), near: times / VOLUME, value: times},
-    high: {hit: m.price > h.high, near: 1 - up / 0.3, value: up * 100},
-    low: {hit: m.price < h.low, near: 1 - down / 0.3, value: down * 100},
-  };
-};
-
-// --- Compte fictif, enregistré dans ce navigateur ---------------------------------------------
-const KEY = 'panneau-bot-v1';
-const fresh = () => ({cash: START, open: [], log: [], curve: [], day: {}, on: {}, coin: 'BTC', frame: '1m', seen: 0, id: 1});
-let S = fresh();
-try { S = {...S, ...JSON.parse(localStorage.getItem(KEY) || '{}')}; } catch {}
-const me = Math.random().toString(36).slice(2);
-let other = false;  // un autre onglet du panneau est déjà actif
-const save = () => { if (other) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
-
-let shift = 0, live = false, last = 0;
-const now = () => Date.now() + shift;
-const market = Object.fromEntries(Object.keys(COINS).map((c) => [c, {candles: {}, flow: []}]));
-const priceOf = (t) => market[t.coin].price ?? t.buy;
-const worth = (t, price = priceOf(t)) => t.qty * gotAt(t.coin, price) * NET;  // ce qu'on toucherait en vendant maintenant, frais compris
-const capital = () => S.open.reduce((sum, t) => sum + worth(t), S.cash);
-
-const say = (text, result) => { S.log.unshift({t: now(), text, result}); S.log.length = Math.min(S.log.length, 80); dirty.log = true; save(); };
-
-function checkDay() {
-  const d = new Date(now()).toISOString().slice(0, 10);
-  if (S.day.d !== d) S.day = {d, start: capital(), stopped: false};
-  if (!S.day.stopped && 1 - capital() / S.day.start >= DAY_LOSS) {
-    S.day.stopped = true;
-    say('Limite du jour atteinte : plus aucun achat avant demain (minuit UTC)');
-  }
-}
-
-/** Raison de refuser un achat, ou rien. */
-function refusal(coin) {
-  if (COINS[coin].watch) return 'Cette crypto est seulement surveillée : aucun achat possible.';
-  if (other) return 'Le panneau est déjà ouvert dans un autre onglet.';
-  if (!live || !market[coin].price) return 'Pas de prix en direct pour l’instant.';
-  checkDay();
-  if (S.day.stopped) return 'Perte de 2 % aujourd’hui : plus aucun achat avant demain (minuit UTC).';
-  if (S.open.length >= MAX_OPEN) return 'Déjà 3 trades ouverts : vends-en un d’abord.';
-}
-function plan(coin, dist) {
-  const price = market[coin].price, paid = paidAt(coin, price), fill = paid * (1 + SLIP), stop = fill - dist, step = COINS[coin].step;
-  const qty = Math.floor(size(capital(), S.cash, paid, gotAt(coin, stop)) * step) / step;
-  return {price, fill, stop, qty, paid: qty * fill * (1 + FEE)};
-}
-function buy(coin, dist, rule) {
-  const no = refusal(coin), p = no ? null : plan(coin, dist);
-  if (no) return no;
-  if (p.qty * p.price < MIN_ORDER) return 'Plus assez d’argent disponible pour cet achat.';
-  S.cash -= p.paid;
-  S.open.push({id: S.id++, coin, rule: rule?.id ?? null, qty: p.qty, buy: p.fill, paid: p.paid, stop: p.stop, opened: now(), until: rule ? now() + rule.max : null});
-  dirty.open = true;
-  say(`Achat ${coin} à ${money(p.fill)}, ${rule ? rule.name.toLowerCase() : 'par toi'}`);
-}
-function sell(t, price, why, at) {
-  const got = worth(t, price);
-  S.cash += got;
-  S.open = S.open.filter((x) => x !== t);
-  dirty.open = true;
-  say(`Vente ${t.coin} à ${money(gotAt(t.coin, price) * (1 - SLIP))}, ${why}${at ? ', pendant que la page était fermée' : ''}`, got - t.paid);
-}
-/** À chaque échange reçu : stops et durées maximales. */
-function guard(coin) {
-  if (other) return;
-  for (const t of S.open.filter((x) => x.coin === coin)) {
-    const price = market[coin].price;
-    if (price <= t.stop) sell(t, price, 'stop touché');
-    else if (t.until && now() >= t.until) sell(t, price, 'durée maximale');
-  }
-}
-/** À la fin d'une bougie : signaux des règles allumées. */
-function decide(coin, frame, time) {
-  if (other || !live) return;
-  const a = market[coin].candles[frame];
-  const i = a ? a.findIndex((c) => c.t === time) : -1;
-  if (i < 0) return;
-  for (const r of RULES) {
-    if (!S.on[r.id] || r.frame !== frame || !r.coins.includes(coin) || S.open.some((t) => t.rule === r.id && t.coin === coin)) continue;
-    const s = signal(r, a, i);
-    if (s.entry) { const no = buy(coin, s.dist, r); if (no) say(`Achat ${coin} refusé (${r.name.toLowerCase()}) : ${no}`); }
-  }
-}
-/** Au retour : applique les stops et durées atteints pendant que la page était fermée. */
-async function catchUp() {
-  const since = S.seen;
-  if (!since || other) return;
-  for (const coin of new Set(S.open.map((t) => t.coin))) {
-    const long = now() - since > 900 * MIN;
-    const a = await load(coin, long ? '1h' : '1m', Math.floor(since / MIN) * MIN);
-    for (const c of a) for (const t of S.open.filter((x) => x.coin === coin && c.t >= Math.max(since, x.opened) - MIN)) {
-      if (t.until && c.t >= t.until) sell(t, c.o, 'durée maximale', c.t);
-      else if (c.l <= t.stop && c.t >= t.opened) sell(t, Math.min(c.o, t.stop), 'stop touché', c.t);
-    }
-  }
-}
-
-// --- Prix : historique, puis flux continu -----------------------------------------------------
-async function load(coin, frame, startTime) {
-  if (COINS[coin].coinbase) {  // du plus récent au plus ancien : heure, bas, haut, ouverture, clôture, volume
-    const r = await fetch(`${COINBASE}${coin}-USD/candles?granularity=${FRAMES[frame][1] / 1000}`);
-    if (!r.ok) throw new Error('historique ' + r.status);
-    return (await r.json()).reverse().map((k) => ({t: k[0] * 1000, o: k[3], h: k[2], l: k[1], c: k[4], v: k[4] * k[5]}));
-  }
-  const q = new URLSearchParams({symbol: coin + 'USDT', interval: frame, limit: 1000, ...(startTime ? {startTime} : {})});
-  const r = await fetch(REST + 'klines?' + q);
-  if (!r.ok) throw new Error('historique ' + r.status);
-  return (await r.json()).map((k) => ({t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[7]}));
-}
-/** Le flux n'envoie rien tant que personne n'échange : on part du dernier prix connu. */
-async function known(c) {
-  const d = await (await fetch(`${REST}ticker/24hr?type=MINI&symbol=${c}USDT`)).json(), m = market[c];
-  if (+d.lastPrice > 0) { Object.assign(m, {day: +d.openPrice, high: +d.highPrice, low: +d.lowPrice, volume: +d.quoteVolume}); m.price ??= +d.lastPrice; dirty.price = true; }
-}
-async function history() {
-  const [first, ...rest] = [...TRADED].sort((a, b) => (b === S.coin) - (a === S.coin));
-  const get = async (coin, frame) => { market[coin].candles[frame] = await load(coin, frame); dirty.chart = true; };
-  await get(first, S.frame);
-  await Promise.all(TRADED.map((c) => known(c).catch(() => {})));  // sans lui, le premier échange donnera le prix
-  await Promise.all(TRADED.map(async (coin) => {
-    const q = new URLSearchParams({symbol: coin + 'USDT', startTime: Math.floor(now() - MIN), limit: 1000}), r = await fetch(REST + 'aggTrades?' + q);
-    if (r.ok) { const old = (await r.json()).map((d) => ({t: d.T, usd: d.p * d.q, buy: !d.m})), from = market[coin].flow[0]?.t ?? Infinity; market[coin].flow.unshift(...old.filter((f) => f.t < from)); }
-  }));
-  await Promise.all([first, ...rest].flatMap((c) => Object.keys(FRAMES).filter((f) => c !== first || f !== S.frame).map((f) => get(c, f))));
-}
-/** Cryptos surveillées : chargées après les autres, pour ne pas retarder le compte. Le reste des bougies vient au premier affichage. */
-async function follow(coins) {
-  await Promise.all(coins.map(async (c) => {
-    try {
-      if (!COINS[c].coinbase) await known(c);
-      const fresh = {};
-      for (const f of new Set([...(c === S.coin ? [S.frame] : []), '1d', '5m'])) { fresh[f] = await load(c, f); market[c].candles[f] = fresh[f]; dirty.chart = true; }
-      market[c].candles = {...fresh, ...(c === S.coin && !fresh[S.frame] ? {[S.frame]: await load(c, S.frame)} : {})};
-    } catch { setTimeout(() => follow([c]), 30e3); }
-  }));
-}
-async function need() {
-  const {coin, frame} = S;
-  if (market[coin].candles[frame] || !COINS[coin].watch) return;
-  try { const a = await load(coin, frame); market[coin].candles[frame] ??= a; dirty.chart = true; } catch {}
-}
-function onTrade(coin, d) {
-  const m = market[coin], p = +d.p;
-  m.price = p;
-  m.flow.push({t: d.T, usd: p * d.q, buy: !d.m});
-  for (const [f, [, ms]] of Object.entries(FRAMES)) {
-    const a = m.candles[f], c = a?.at(-1), t = Math.floor(d.T / ms) * ms;
-    if (!c || t < c.t) continue;
-    if (t > c.t) a.push({t, o: p, h: p, l: p, c: p, v: p * d.q});
-    else { c.c = p; c.h = Math.max(c.h, p); c.l = Math.min(c.l, p); c.v += p * d.q; }
-  }
-  if (live) guard(coin);
-  dirty.price = true;
-}
-function onCandle(coin, k) {
-  const a = market[coin].candles[k.i];
-  if (!a) return;
-  const c = {t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.q}, i = a.findLastIndex((x) => x.t <= k.t);
-  if (a[i]?.t === k.t) a[i] = c; else a.splice(i + 1, 0, c);
-  if (a.length > 1200) a.splice(0, a.length - 1100);
-  if (k.x) decide(coin, k.i, k.t);
-}
-let socket, retry = 1000, delays = [];
-function connect() {
-  const streams = Object.keys(COINS).filter((c) => !COINS[c].coinbase).flatMap((c) => { const s = c.toLowerCase() + 'usdt@'; return [s + 'aggTrade', s + 'miniTicker', ...Object.keys(FRAMES).map((f) => s + 'kline_' + f)]; });
-  const ws = socket = new WebSocket(STREAM + streams.join('/'));
-  last = Date.now();
-  ws.onopen = async () => {
-    try { const t0 = Date.now(), {serverTime} = await (await fetch(REST + 'time')).json(); shift = serverTime - (t0 + Date.now()) / 2; } catch {}
-    try { await history(); await catchUp(); if (ws === socket) { live = true; retry = 1000; follow(WATCHED.filter((c) => !COINS[c].coinbase)); } } catch { if (ws === socket) reconnect(); }
-  };
-  ws.onmessage = (e) => {
-    last = Date.now();
-    const {stream, data: d} = JSON.parse(e.data), coin = d.s.slice(0, -4);  // ETHFIUSDT n'est pas ETHUSDT
-    if (stream.endsWith('aggTrade')) { delays.push(now() - d.E); if (delays.length > 40) delays.shift(); onTrade(coin, d); }
-    else if (stream.endsWith('miniTicker')) { Object.assign(market[coin], {day: +d.o, high: +d.h, low: +d.l, volume: +d.q}); market[coin].price ??= +d.c; dirty.price = true; }
-    else onCandle(coin, d.k);
-  };
-  ws.onclose = () => { if (ws === socket) reconnect(); };
-}
-/** Sans attendre que le navigateur déclare l'ancienne connexion fermée : après une veille, cela peut durer. */
-function reconnect() {
-  const old = socket;
-  socket = null; live = false;
-  try { old?.close(); } catch {}
-  setTimeout(connect, retry); retry = Math.min(retry * 2, 30e3);
-}
-
-/** GEODNET n'existe pas sur Binance : son prix vient de Coinbase, par une connexion à part. */
-let side, sideLast = 0, sideRetry = 1000;
-function connectSide() {
-  const coins = WATCHED.filter((c) => COINS[c].coinbase), ws = side = new WebSocket(COINBASE_STREAM);
-  sideLast = Date.now();
-  ws.onopen = () => { ws.send(JSON.stringify({type: 'subscribe', product_ids: coins.map((c) => c + '-USD'), channels: ['ticker', 'matches', 'heartbeat']})); follow(coins); };
-  ws.onmessage = (e) => {
-    const d = JSON.parse(e.data), m = market[d.product_id?.slice(0, -4)];
-    sideLast = Date.now();
-    if (!m) return;
-    sideRetry = 1000;
-    if (d.type === 'ticker') { Object.assign(m, {day: +d.open_24h, high: +d.high_24h, low: +d.low_24h, volume: d.volume_24h * d.price}); m.price ??= +d.price; dirty.price = true; }
-    else if (d.type === 'match') onTrade(d.product_id.slice(0, -4), {p: d.price, q: d.size, T: Date.parse(d.time), m: d.side === 'buy'});
-  };
-  ws.onclose = () => { if (ws === side) reconnectSide(); };
-}
-function reconnectSide() {
-  const old = side;
-  side = null;
-  try { old?.close(); } catch {}
-  setTimeout(connectSide, sideRetry); sideRetry = Math.min(sideRetry * 2, 60e3);
-}
-/** La crypto affichée reçoit-elle ses prix en direct ? */
-const flowing = () => (COINS[S.coin].coinbase ? !!side && !!market[S.coin].price && Date.now() - sideLast < 10e3 : live);
-
-// --- Affichage --------------------------------------------------------------------------------
-const $ = (id) => document.getElementById(id);
-const nf = (d) => new Intl.NumberFormat('fr-FR', {minimumFractionDigits: d, maximumFractionDigits: d});
-const N0 = nf(0), N1 = nf(1), N2 = nf(2);
-const F = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(nf);
-const money = (x) => F[Math.abs(x) >= 1 || !x ? 2 : Math.abs(x) >= 0.1 ? 4 : Math.abs(x) >= 0.001 ? 5 : 8].format(x);  // une crypto à 0,04 a besoin de plus de chiffres
-const millions = (x) => `${(x >= 1e7 ? N0 : N1).format(x / 1e6)} million${x >= 2e6 ? 's' : ''}`;
-const signed = (x, f = N2) => (x > 0 ? '+' : x < 0 ? '−' : '') + f.format(Math.abs(x));
-const tone = (x) => (x > 0 ? 'up' : x < 0 ? 'down' : 'dim');
-const time = (t, o = {hour: '2-digit', minute: '2-digit', second: '2-digit'}) => new Date(t).toLocaleTimeString('fr-FR', o);
-const day = (t) => new Date(t).toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'});
-const put = (e, text) => { if (e.textContent !== text) e.textContent = text; };
-const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-const C = Object.fromEntries(['bg', 'raise', 'line', 'ink', 'dim', 'blue', 'sky', 'up', 'down'].map((k) => [k, css('--' + k)]));
-const dirty = {price: true, chart: true, open: true, log: true};
-
-for (const [c, {name}] of Object.entries(COINS)) {
-  const b = make('button', {id: 'coin-' + c, className: 'tab'}, make('span', {}, make('b', {textContent: c}), make('small', {className: 'dim', textContent: ' ' + name})), make('span', {className: 'n', textContent: '—'}), make('span', {className: 'dim'}, make('span'), make('small', {textContent: ' en 24 h'})), make('canvas'));
-  b.onclick = () => { S.coin = c; shown = ''; dirty.chart = dirty.price = true; $('why').hidden = true; save(); need(); };
-  $(COINS[c].watch ? 'watch' : 'coins').append(b);
-}
-for (const [f, [label]] of Object.entries(FRAMES)) {
-  const b = make('button', {textContent: label, id: 'frame-' + f});
-  b.onclick = () => { S.frame = f; dirty.chart = true; save(); need(); };
-  $('frames').append(b);
-}
-for (const r of RULES) {
-  const sw = make('button', {className: 'switch', id: 'on-' + r.id});
-  sw.setAttribute('role', 'switch'); sw.setAttribute('aria-label', r.name);
-  sw.onclick = () => { S.on[r.id] = !S.on[r.id]; say(`Règle ${S.on[r.id] ? 'allumée' : 'éteinte'} : ${r.name.toLowerCase()}`); dirty.price = true; };
-  $('rules').append(make('li', {id: 'rule-' + r.id}, sw, make('div', {}, make('h2', {textContent: r.name}), make('p', {textContent: r.text}), make('div', {className: 'bar'}, make('i')), make('p', {className: 'now'}))));
-}
-const GAUGES = {move: 'Mouvement en 24 h', volume: `Échanges 24 h (alerte : ${VOLUME} fois)`, high: 'Plus haut de 90 jours', low: 'Plus bas de 90 jours'};
-for (const [k, label] of Object.entries(GAUGES)) $('gauges').append(make('div', {className: 'limit', id: 'gauge-' + k}, make('span', {className: 'dim', textContent: label}), make('span', {className: 'n', textContent: '—'}), make('span', {className: 'bar'}, make('i'))));
-const stopPct = () => +document.querySelector('[name=stop]:checked').value / 100;
-const distance = () => paidAt(S.coin, market[S.coin].price) * (1 + SLIP) * stopPct();
-$('buy').onclick = () => { const no = buy(S.coin, distance()); $('why').hidden = !no; put($('why'), no || ''); };
-document.querySelectorAll('[name=stop]').forEach((e) => { e.onchange = () => { dirty.price = true; }; });
-$('panic').onclick = () => { for (const r of RULES) S.on[r.id] = false; for (const t of [...S.open]) sell(t, priceOf(t), 'tout vendre'); say('Tout est vendu, les règles sont éteintes'); };
-let sure = 0;
-$('reset').onclick = (e) => {
-  if (Date.now() - sure > 4000) { sure = Date.now(); e.target.textContent = 'Appuie encore pour confirmer'; setTimeout(() => { e.target.textContent = 'Remettre le compte à 10 000'; }, 4000); return; }
-  sure = 0; e.target.textContent = 'Remettre le compte à 10 000';
-  S = {...fresh(), coin: S.coin, frame: S.frame}; dirty.open = dirty.price = true; say('Compte remis à 10 000');
-};
-
-/** Canvas à la bonne taille pour l'écran. */
-function pen(canvas) {
-  const w = canvas.clientWidth, h = canvas.clientHeight, k = devicePixelRatio || 1;
-  if (canvas.width !== Math.round(w * k) || canvas.height !== Math.round(h * k)) { canvas.width = Math.round(w * k); canvas.height = Math.round(h * k); }
-  const g = canvas.getContext('2d');
-  g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h);
-  return [g, w, h];
-}
-function line(canvas, values, color, base) {
-  const [g, w, h] = pen(canvas);
-  if (values.length < 2) return;
-  const lo = Math.min(...values, base ?? Infinity), hi = Math.max(...values, base ?? -Infinity), y = (v) => h - 4 - (v - lo) / ((hi - lo) || 1) * (h - 8);
-  if (base !== undefined) { g.strokeStyle = C.line; g.beginPath(); g.moveTo(0, y(base)); g.lineTo(w, y(base)); g.stroke(); }
-  g.strokeStyle = color; g.lineWidth = 1.75; g.lineJoin = 'round'; g.beginPath();
-  values.forEach((v, i) => g.lineTo(i / (values.length - 1) * (w - 4) + 1, y(v)));
-  g.stroke();
-}
-
-let hover = null;
-$('chart').onpointermove = (e) => { hover = e.offsetX; dirty.chart = true; };
-$('chart').onpointerleave = () => { hover = null; dirty.chart = true; };
-function drawChart() {
-  const [g, w, h] = pen($('chart')), m = market[S.coin], a = m.candles[S.frame];
-  if (w < 50) return;
-  if (!a?.length) { g.font = `14px ${css('--ui')}`; g.fillStyle = C.dim; g.fillText('Chargement des bougies…', 24, 40); return; }
-  const axis = m.price < 0.001 ? 108 : 78, foot = 26, W = w - axis, H = h - foot, step = W < 500 ? 7 : 9, n = Math.min(a.length, Math.floor((W - 24) / step)), seen = a.slice(-n);
-  const mine = S.open.filter((t) => t.coin === S.coin);
-  let lo = Math.min(...seen.map((c) => c.l)), hi = Math.max(...seen.map((c) => c.h));
-  const least = lo - (hi - lo) * 0.35, most = hi + (hi - lo) * 0.35;  // un stop lointain n'écrase pas les bougies
-  for (const v of mine.flatMap((t) => [t.buy, t.stop])) if (v > least && v < most) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
-  const room = (hi - lo || hi * 0.001) * 0.08; lo -= room; hi += room;
-  const y = (v) => 8 + (hi - v) / (hi - lo) * (H - 16), x = (i) => 24 + i * step + step / 2;
-  g.font = `13px ${css('--ui')}`; g.textBaseline = 'middle'; g.lineWidth = 1;
-  const marks = [...mine.flatMap((t) => [t.stop, t.buy]), m.price].filter((v) => v > lo && v < hi).map(y), wide = mine.length ? 34 : 20;
-  const raw = (hi - lo) / 5, mag = 10 ** Math.floor(Math.log10(raw)), tick = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((k) => k >= raw);
-  const places = F.findIndex((_, d) => tick * 10 ** d > 0.99 && Math.abs(tick * 10 ** d - Math.round(tick * 10 ** d)) < 1e-6);
-  for (let v = Math.ceil(lo / tick) * tick; v < hi; v += tick) {
-    g.strokeStyle = C.line; g.globalAlpha = 0.55; g.beginPath(); g.moveTo(24, Math.round(y(v)) + 0.5); g.lineTo(W, Math.round(y(v)) + 0.5); g.stroke(); g.globalAlpha = 1;
-    if (marks.some((k) => Math.abs(k - y(v)) < wide)) continue;
-    g.fillStyle = C.dim; g.textAlign = 'left'; g.fillText(F[places].format(v), W + 10, y(v));
-  }
-  const every = Math.ceil(96 / step);
-  g.textAlign = 'center'; g.fillStyle = C.dim;
-  for (let i = seen.length - 1 - Math.floor(every / 2); i > every / 3; i -= every) g.fillText(FRAMES[S.frame][1] >= HOUR ? day(seen[i].t) : time(seen[i].t, {hour: '2-digit', minute: '2-digit'}), x(i), h - foot / 2);
-  seen.forEach((c, i) => {
-    const color = c.c >= c.o ? C.up : C.down, top = y(Math.max(c.o, c.c)), low = y(Math.min(c.o, c.c)), X = Math.round(x(i));
-    g.fillStyle = color; g.fillRect(X - 0.5, y(c.h), 1, y(c.l) - y(c.h)); g.fillRect(X - Math.floor((step - 3) / 2), top, step - 3, Math.max(1, low - top));
-  });
-  const pills = [];
-  const mark = (v, color, text, dash = [5, 4]) => {
-    const out = v < lo ? ' ↓' : v > hi ? ' ↑' : '';
-    if (!out) { g.strokeStyle = color; g.setLineDash(dash); g.beginPath(); g.moveTo(24, y(v)); g.lineTo(W, y(v)); g.stroke(); g.setLineDash([]); }
-    if (!pills.some((p) => p.text === text + out && out)) pills.push({y: out === ' ↓' ? H - 11 : out ? 20 : y(v), color, text: text + out});
-  };
-  if (m.price) mark(m.price, C.ink, m.price >= 1000 ? N0.format(m.price) : money(m.price), [2, 3]);
-  for (const t of mine) { mark(t.buy, C.sky, 'Achat'); mark(t.stop, C.down, 'Stop'); }
-  const [first, ...others] = pills, under = others.filter((p) => p.y >= first.y).sort((p, q) => p.y - q.y), over = others.filter((p) => p.y < first.y).sort((p, q) => q.y - p.y);
-  under.reduce((prev, p) => (p.y = Math.max(p.y, prev + 24)), first?.y); over.reduce((prev, p) => (p.y = Math.min(p.y, prev - 24)), first?.y);  // aucune étiquette n'en cache une autre
-  g.font = `600 13px ${css('--ui')}`; g.textAlign = 'left';
-  for (const p of pills) { g.fillStyle = p.color; g.beginPath(); g.roundRect(W + 3, p.y - 11, axis - 6, 22, 4); g.fill(); g.fillStyle = C.bg; g.fillText(p.text, W + 9, p.y + 0.5); }
-  const i = hover === null ? -1 : Math.round((hover - 24 - step / 2) / step), c = seen[i];
-  $('tip').hidden = !c;
-  if (c) {
-    g.strokeStyle = C.sky; g.globalAlpha = 0.6; g.beginPath(); g.moveTo(Math.round(x(i)) + 0.5, 8); g.lineTo(Math.round(x(i)) + 0.5, H); g.stroke(); g.globalAlpha = 1;
-    $('tip').replaceChildren(...[`${day(c.t)} ${time(c.t, {hour: '2-digit', minute: '2-digit'})}`, `ouvre ${money(c.o)}`, `haut ${money(c.h)}`, `bas ${money(c.l)}`, `ferme ${money(c.c)}`].map((text) => make('span', {textContent: text})));
-  }
-}
-function drawFlow() {
-  const [g, w, h] = pen($('flow')), m = market[S.coin], t0 = now(), mid = h / 2;
-  for (const x of Object.values(market)) { let k = 0; while (k < x.flow.length && x.flow[k].t < t0 - MIN) k++; if (k) x.flow.splice(0, k); }
-  g.fillStyle = C.line; g.fillRect(0, mid, w, 1);
-  let bought = 0, sold = 0;
-  for (const f of m.flow) {
-    const size = Math.max(2, Math.min(1, Math.log10(1 + f.usd) / 5.5) * (mid - 6));
-    g.fillStyle = f.buy ? C.up : C.down; g.globalAlpha = 0.35 + 0.65 * Math.min(1, f.usd / 20000);
-    g.fillRect(w - (t0 - f.t) / MIN * w, f.buy ? mid - size : mid + 1, 2, size);
-    if (f.buy) bought += f.usd; else sold += f.usd;
-  }
-  g.globalAlpha = 1;
-  return [bought, sold, m.flow.length];
-}
-
-/** Où en est une règle par rapport à son signal, avec le prix en direct. */
-function progress(r) {
-  const best = r.coins.map((coin) => {
-    const a = market[coin].candles[r.frame], p = market[coin].price, i = (a?.length ?? 0) - 1;
-    if (!p || i < r.look) return null;
-    if (r.high) { const top = topHigh(a, i - r.look, i), gap = top / p - 1; return {coin, near: 1 - gap / r.scale, text: gap > 0 ? `${coin} doit dépasser ${money(top)} : encore ${N2.format(gap * 100)} %` : null}; }
-    const change = p / a[i - r.look].c - 1;
-    return {coin, near: change / r.level, text: change / r.level < 1 ? `${signed(change * 100, N1)} % pour l’instant, il faut ${signed(r.level * 100, N0)} %` : null};
-  }).filter(Boolean).sort((x, y) => y.near - x.near)[0];
-  if (!best) return null;
-  const left = FRAMES[r.frame][1] - now() % FRAMES[r.frame][1];
-  return {near: Math.max(0, Math.min(1, best.near)), text: best.text ?? `Signal ${best.coin} : achat à la fin de ${r.frame === '1h' ? 'l’heure' : 'la minute'} s’il tient, dans ${clock(left)}`};
-}
-const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)), p = (v) => String(v).padStart(2, '0'); return (s >= 3600 ? p(Math.floor(s / 3600)) + ':' : '') + p(Math.floor(s / 60) % 60) + ':' + p(s % 60); };
-
-let shown = '';
-function showPrice() {
-  const m = market[S.coin], text = m.price ? money(m.price) : '—';
-  if (text === shown) return;
-  let k = 0;
-  while (shown && k < text.length && text[k] === shown[k] && text.length === shown.length) k++;
-  const dir = m.price >= (m.before ?? m.price) ? 'up' : 'down';
-  $('price').replaceChildren(text.slice(0, k), shown && k ? make('i', {className: dir, textContent: text.slice(k)}) : text.slice(k));  // seuls les chiffres qui changent s'allument
-  shown = text; m.before = m.price;
-  document.title = `${S.coin} ${text}, en direct`;
-}
-function showWatch() {
-  const {name, text, risk, move, coinbase} = COINS[S.coin], m = market[S.coin], days = m.candles['1d'];
-  put($('watchtitle'), name); put($('watchtext'), text); put($('watchrisk'), risk);
-  $('watchlink').href = `https://www.tradingview.com/chart/?symbol=${coinbase ? `COINBASE:${S.coin}USD` : `BINANCE:${S.coin}USDT`}`;
-  const all = m.price && m.day && days?.length > 30 ? gauges(S.coin, m, levels(days)) : null;
-  put($('gauge-move').firstChild, `Mouvement 24 h (alerte : ${move}\u00a0%)`);
-  const far = (x) => (x.hit ? 'dépassé' : `encore ${N1.format(x.value)}\u00a0%`), say = {move: (x) => `${signed(x.value, N1)}\u00a0%`, volume: (x) => `${N1.format(x.value)} fois`, high: far, low: far};
-  for (const k of Object.keys(GAUGES)) {
-    const x = all?.[k], row = $('gauge-' + k), [, value, bar] = row.children;
-    put(value, x ? say[k](x) : '—');
-    row.className = x?.hit ? 'limit hit' : 'limit';  // alerte atteinte : barre pleine et blanche
-    bar.firstChild.style.width = (!x ? 0 : x.hit ? 1 : Math.max(0, Math.min(1, x.near))) * 100 + '%'; bar.firstChild.style.background = x?.hit ? C.ink : C.sky;
-  }
-}
-function showOpen() {
-  const body = $('open').tBodies[0];
-  $('open').hidden = !S.open.length; $('noopen').hidden = !!S.open.length;
-  body.replaceChildren(...S.open.map((t) => {
-    const cell = (label, ...kids) => { const td = make('td', {}, ...kids); if (label) td.dataset.l = label; return td; }, num = (cls) => make('span', {className: 'n ' + cls});
-    const b = make('button', {className: 'ghost', textContent: 'Vendre'});
-    b.setAttribute('aria-label', 'Vendre ' + t.coin);
-    b.onclick = () => sell(t, priceOf(t), 'par toi');
-    const rule = RULES.find((r) => r.id === t.rule);
-    const tr = make('tr', {id: 'trade-' + t.id, className: now() - t.opened < 2000 ? 'new' : ''}, cell('', make('b', {textContent: t.coin}), make('small', {textContent: rule ? rule.name : 'Acheté par toi'})), cell('Acheté à', num('')), cell('Prix actuel', num('p')), cell('Revente si', num('s')), cell('Montant', num('v')), cell('Résultat', num('r')), cell('', b));
-    tr.querySelector('.n').textContent = money(t.buy); tr.querySelector('.v').textContent = N0.format(t.paid);
-    return tr;
-  }));
-}
-function showLog() {
-  $('log').replaceChildren(...(S.log.length ? S.log.map((l) => make('li', {}, make('span', {className: 'dim', textContent: time(l.t)}), make('span', {textContent: l.text}), make('span', {className: 'n ' + (l.result === undefined ? '' : tone(l.result)), textContent: l.result === undefined ? '' : signed(l.result)}))) : [make('li', {className: 'dim none', textContent: 'Rien encore. Chaque achat, vente et changement de règle s’écrira ici.'})]));
-}
-function show() {
-  const m = market[S.coin], cap = capital();
-  showPrice();
-  for (const c of Object.keys(COINS)) {
-    const b = $('coin-' + c), x = market[c], ch = x.day ? (x.price / x.day - 1) * 100 : null, [, price, change] = b.children;
-    b.setAttribute('aria-pressed', c === S.coin);
-    put(price, x.price ? money(x.price) : '—');
-    if (ch !== null) { put(change.firstChild, `${signed(ch)} %`); change.className = tone(ch); }
-  }
-  for (const f of Object.keys(FRAMES)) $('frame-' + f).setAttribute('aria-pressed', f === S.frame);
-  if (m.day) {
-    const ch = (m.price / m.day - 1) * 100;
-    $('facts').replaceChildren(make('b', {className: tone(ch), textContent: `${signed(ch)} % en 24 h`}), make('span', {textContent: `plus haut ${money(m.high)}`}), make('span', {textContent: `plus bas ${money(m.low)}`}), make('span', {textContent: `${millions(m.volume)} échangés`}));
-  } else $('facts').replaceChildren();
-  put($('unit'), COINS[S.coin].coinbase ? 'USD' : 'USDT');
-  const watch = COINS[S.coin].watch;
-  $('watchbox').hidden = !watch; $('buybox').hidden = !!watch;
-  if (watch) showWatch();
-  if (live) checkDay();
-  const begin = S.day.start ?? cap, today = cap - begin, loss = Math.max(0, -today / begin);
-  put($('capital'), live || !S.open.length ? money(cap) : '—');  // sans prix en direct, la valeur des trades est inconnue
-  $('today').replaceChildren(make('span', {className: tone(Math.abs(today) < 0.005 ? 0 : today), textContent: `${signed(Math.abs(today) < 0.005 ? 0 : today)} aujourd’hui`}), `, ${signed(cap - START)} depuis le début`);
-  put($('opencount'), `${S.open.length} sur 3`);
-  [...$('pips').children].forEach((e, i) => { e.className = i < S.open.length ? 'on' : ''; });
-  put($('daytext'), S.day.stopped ? 'achats arrêtés' : `${N2.format(loss * 100)} %`);
-  $('daybar').style.width = Math.min(100, loss / DAY_LOSS * 100) + '%'; $('daybar').style.background = loss > DAY_LOSS / 2 || S.day.stopped ? C.down : C.sky;
-  put($('buytitle'), `Acheter du ${COINS[S.coin].name}`); put($('buy'), `Acheter ${S.coin}`);
-  const no = refusal(S.coin);
-  $('buy').disabled = !!no;
-  if (no) put($('preview'), no);
-  else { const p = plan(S.coin, distance()); put($('preview'), `Tu achètes pour ${N0.format(p.paid)} USDT. Si le prix touche ${money(p.stop)}, tout est revendu : tu perds ${N0.format(p.paid - worth({coin: S.coin, qty: p.qty}, p.stop))} USDT au plus, sauf chute brutale.`); }
-  $('panic').disabled = !S.open.length && !RULES.some((r) => S.on[r.id]);
-  for (const t of S.open) {
-    const tr = $('trade-' + t.id), p = priceOf(t), res = worth(t) - t.paid;
-    if (!tr) continue;
-    put(tr.querySelector('.p'), money(p)); put(tr.querySelector('.s'), `${money(t.stop)} (${signed((t.stop / p - 1) * 100, N1)} %)`);
-    const r = tr.querySelector('.r'); put(r, signed(res)); r.className = 'n r ' + tone(res);
-  }
-  for (const r of RULES) {
-    const li = $('rule-' + r.id), x = progress(r);
-    li.firstChild.setAttribute('aria-checked', !!S.on[r.id]);
-    li.querySelector('.bar i').style.width = (x?.near ?? 0) * 100 + '%'; put(li.querySelector('.now'), x?.text ?? 'En attente des prix…');
-  }
-}
-
-let slow = 0, painted = 0;
-const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-function frame(t) {
-  requestAnimationFrame(frame);
-  if (calm && t - painted < 1000) return;
-  painted = t;
-  if (dirty.open) { showOpen(); dirty.open = false; dirty.price = dirty.chart = true; }
-  if (dirty.log) { showLog(); dirty.log = false; }
-  if (dirty.price) { show(); drawChart(); dirty.price = dirty.chart = false; }
-  else if (dirty.chart) { drawChart(); dirty.chart = false; }
-  const [bought, sold, count] = drawFlow();
-  if (t - slow > 250) { slow = t; put($('flowsum'), count ? `${N0.format(count)} échanges : ${N0.format(bought)} achetés, ${N0.format(sold)} vendus` : 'aucun échange'); }
-}
-
-/** Une fois par seconde : horloge, état de la connexion, courbe, sauvegarde. */
-function second() {
-  const t = now();
-  put($('clock'), time(t));
-  if (socket && Date.now() - last > 10e3) reconnect();  // plus rien depuis 10 secondes
-  if (side && Date.now() - sideLast > 10e3) reconnectSide();
-  const delay = Math.round([...delays].sort((a, b) => a - b)[delays.length >> 1] ?? 0);
-  $('status').className = flowing() ? 'live' : COINS[S.coin].coinbase ? (sideRetry > 1000 ? 'off' : '') : retry > 1000 ? 'off' : '';
-  put($('state'), other ? 'Déjà ouvert dans un autre onglet' : COINS[S.coin].coinbase ? (flowing() ? 'En direct de Coinbase' : sideRetry > 1000 ? 'Coinbase coupé, reconnexion…' : 'Connexion à Coinbase…') : live ? `En direct, reçu en ${delay > 0 && delay < 5000 ? N0.format(delay) + ' ms' : 'moins d’une seconde'}` : retry > 1000 ? 'Coupé, reconnexion…' : 'Connexion à Binance…');
-  if (live && !other) {
-    S.seen = last + shift;  // heure du dernier prix reçu : la suite sera rattrapée après une coupure
-    if (!S.curve.length || t - S.curve.at(-1)[0] >= MIN) { S.curve.push([t, capital()]); if (S.curve.length > 1500) S.curve.shift(); }
-    if (new Date(t).getSeconds() % 5 === 0) save();
-  }
-  line($('curve'), [...S.curve.map((x) => x[1]), capital()], C.sky, START);
-  for (const c of Object.keys(COINS)) { const a = market[c].candles['5m']; if (a) line($('coin-' + c).lastChild, a.slice(-288).map((x) => x.c), c === S.coin ? '#fff' : C.dim); }
-  dirty.price = true;
-}
-/** Une règle ne trade que page ouverte : tant qu'une est allumée, l'écran ne s'éteint pas. */
-let lamp = null;
-async function awake() {
-  const want = !other && document.visibilityState === 'visible' && RULES.some((r) => S.on[r.id]);
-  try {
-    if (want && !lamp) { lamp = await navigator.wakeLock.request('screen'); lamp.addEventListener('release', () => { lamp = null; }); }
-    else if (!want && lamp) await lamp.release();
-  } catch {}  // refusé, batterie faible par exemple : sans gravité
-}
-/** Un seul onglet actif à la fois : le plus ancien garde la main. */
-function claim() {
-  try {
-    const x = JSON.parse(localStorage.getItem(KEY + '-onglet') || 'null'), was = other;
-    other = !!x && x.me !== me && Date.now() - x.t < 4000;
-    if (!other) localStorage.setItem(KEY + '-onglet', JSON.stringify({me, t: Date.now()}));
-    if (was && !other) location.reload();
-  } catch { other = false; }
-}
-addEventListener('pagehide', () => { if (!other) { save(); try { localStorage.removeItem(KEY + '-onglet'); } catch {} } });
-
-globalThis.panneau = {get S() { return S; }, market, RULES, COINS, gauges, levels, size, signal, plan, buy, sell, guard, decide, capital, catchUp, checkDay, refusal, onTrade, onCandle, get live() { return live; }, set live(v) { live = v; }, now};
-claim(); setInterval(claim, 1000); setInterval(awake, 2000);
-showLog(); second(); setInterval(second, 1000);
-new ResizeObserver(() => { dirty.chart = true; }).observe($('chartbox'));
-if (!location.hash.includes('essai')) { connect(); connectSide(); }
-requestAnimationFrame(frame);
-}
-</script>
+<script src="arene-lecon.js?v=de57e4ba"></script>
+<script src="arene-eleve.js?v=1ad78317"></script>
+<script src="arene.js?v=edfd91d5"></script>
+<script src="arene-prix.js?v=d9b44482"></script>
+<script src="arene-robots.js?v=7b9655a3"></script>
+<script src="panique.js?v=3b5c64f8"></script>
+<script src="panique-prix.js?v=23c32d33"></script>
+<script src="robots-comptes.js?v=cb53dd0b"></script>
+<script src="robots-page.js?v=a6540f6a"></script>
 </body>
 </html>
