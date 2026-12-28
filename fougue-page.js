@@ -17,11 +17,15 @@ function save(force) {
   try { localStorage.setItem(KEY, JSON.stringify(S.state)); saveFailed = false; } catch { saveFailed = true; }
   savedAt = Date.now(); flush(!!force);
 }
-const past = {db: null, wait: [], t: 0};
+const past = {db: null, wait: [], flying: [], t: 0}, REST = `${KEY}-reste`;
 const openPast = () => new Promise((ok) => { try { const r = indexedDB.open('fougue', 1); r.onupgradeneeded = () => r.result.createObjectStore('lots', {keyPath: 'id'}); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => ok(null); } catch { ok(null); } });
 /** Une opération sur l'historique. Sans historique (navigation privée), tout le reste marche quand même. */
 const ask = (mode, f) => new Promise((ok) => { if (!past.db) return ok(null); try { const t = past.db.transaction('lots', mode), out = {}; f(t.objectStore('lots'), out); t.oncomplete = () => ok(out.value ?? null); t.onerror = t.onabort = () => ok(null); } catch { ok(null); } });
-function flush(force = true) { const lot = past.wait; if (!lot.length || (!force && lot.length < 200 && Date.now() - past.t < 20000)) return; past.wait = []; past.t = Date.now(); ask('readwrite', (s) => s.put({id: +lot[0].id, last: +lot.at(-1).id, t: lot.at(-1).ts, events: lot})); }
+function flush(force = true) { const lot = past.wait; if (!lot.length || (!force && lot.length < 200 && Date.now() - past.t < 20000)) return; past.wait = []; past.t = Date.now(); past.flying = lot; store(lot).then(() => { if (past.flying === lot) past.flying = []; }); }
+const store = (lot) => ask('readwrite', (s) => s.put({id: +lot[0].id, last: +lot.at(-1).id, t: lot.at(-1).ts, events: lot}));
+/** La page se ferme : l'historique n'a plus le temps d'écrire. Les derniers événements sont posés à côté, et rangés à la réouverture. */
+function stash() { if (!S.leader) return; const lot = [...past.flying, ...past.wait]; try { if (lot.length) localStorage.setItem(REST, JSON.stringify(lot)); } catch { /* plus de place : le replay perdra quelques secondes */ } }
+async function unstash() { try { const lot = JSON.parse(localStorage.getItem(REST)) ?? [], last = (await lastLot())?.last ?? 0, left = lot.filter((e) => +e.id > last); if (left.length) await store(left); localStorage.removeItem(REST); } catch { /* reste illisible : ignoré */ } }
 /** Photo du compte : le point de départ d'un replay. */
 const snap = () => { flush(); return ask('readwrite', (s) => s.put({id: S.state.id + 0.5, last: S.state.id, t: Date.now(), snap: structuredClone(S.state)})); };
 const allLots = () => ask('readonly', (s, out) => { s.getAll().onsuccess = (e) => { out.value = e.target.result; }; });
@@ -219,7 +223,7 @@ for (const [k, label] of Object.entries(KINDS)) { const b = el('button', '', lab
 $('who').addEventListener('change', (e) => { S.who = e.target.value; S.lines = LINES; paint(); }); $('more').addEventListener('click', () => { S.lines += 25; paint(); });
 $('reset').addEventListener('click', (e) => {
   const b = e.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; put(b, 'Tout effacer ? Touche encore'); setTimeout(() => { b.dataset.sure = ''; put(b, 'Recommencer à 1 000 $'); }, 4000); return; }
-  b.dataset.sure = ''; put(b, 'Recommencer à 1 000 $'); if (!S.leader) return; S.state = F.fresh(Date.now()); past.wait = []; ask('readwrite', (s) => s.clear()).then(snap); S.shown = ''; save(true); paint();
+  b.dataset.sure = ''; put(b, 'Recommencer à 1 000 $'); if (!S.leader) return; S.state = F.fresh(Date.now()); past.wait = []; past.flying = []; localStorage.removeItem(REST); ask('readwrite', (s) => s.clear()).then(snap); S.shown = ''; save(true); paint();
 });
 const scene = window.Scene.mount($('scene'), model, {clear: () => { const top = $('stage').getBoundingClientRect().top; return Math.max(...['money', 'stats'].map((x) => $(x).getBoundingClientRect().bottom - top)); }, onPick: show, onRead: readScene});
 $('rewind').addEventListener('click', () => { if ($('sessions').hidden) openSessions(); else closeSessions(); }); $('sclose').addEventListener('click', closeSessions); $('back').addEventListener('click', stopReplay);
@@ -232,9 +236,9 @@ D.keep = () => ['rule', 'luck'].flatMap((w) => [...S.state.accounts[w].open.map(
 let soon = 0;  // un échange : décider et afficher dans le tiers de seconde
 D.onFound = (c) => { c.isNew = true; }; D.onChange = () => { soon ||= setTimeout(async () => { soon = 0; await beat(0); if (!document.hidden && !view.replay) paint(); }, Math.max(0, 330 - (Date.now() - last))); };
 const recall = () => { for (const w of ['rule', 'luck']) for (const p of S.state.accounts[w].open) D.meet(p.token.address, p.pool, {sym: p.token.symbol, img: p.token.imageUrl ?? '', born: p.t - HOUR, dec: p.dec ?? 6, isNew: false}); };
-addEventListener('pagehide', () => save(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) save(true); else paint(); });
+addEventListener('pagehide', () => { stash(); save(true); }); document.addEventListener('visibilitychange', () => { if (document.hidden) save(true); else paint(); });
 /** Un seul onglet à la fois décide : les autres regardent. */
-const lead = async () => { past.db = await openPast(); const lot = await lastLot(); S.state = load(); S.state.id = Math.max(S.state.id, lot?.last ?? 0); S.leader = true; S.shown = ''; recall(); prune(); snap(); setInterval(() => { prune(); snap(); }, HOUR); return new Promise(() => {}); };
+const lead = async () => { past.db = await openPast(); await unstash(); const lot = await lastLot(); S.state = load(); S.state.id = Math.max(S.state.id, lot?.last ?? 0); S.leader = true; S.shown = ''; recall(); prune(); snap(); setInterval(() => { prune(); snap(); }, HOUR); return new Promise(() => {}); };
 if (navigator.locks) navigator.locks.request(KEY, lead); else lead();
 setInterval(() => { if (!S.leader) { S.state = load(); S.shown = ''; } }, 4000);
 if (location.hash === '#essai') window.essai = {S, K, F, D, C, R, model, scene, past, view: () => view, snap, allLots, paint, beat, load, save, picked, ask, lastLot, flush};

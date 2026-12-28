@@ -1,6 +1,7 @@
 /* Fougue, dessinée en direct : une pousse de fougère originale. Chaque bras se déroule vers un memecoin analysé, l'attrape quand il est
  * acheté, puis s'enroule à la vente. Le relief derrière elle est la courbe du solde. Canvas 2D, sans image ni bibliothèque.
- * Sur un appareil lent, le dessin s'allège tout seul : ombres plus simples, puis moins de détails. */
+ * Sur un appareil lent, le dessin s'allège tout seul : ombres plus simples, puis moins de détails. Quand aucun bras ne se déplace, 30 images
+ * par seconde suffisent : la page est faite pour rester ouverte, il faut ménager la batterie. */
 (function (root) {
 'use strict';
 const TAU = Math.PI * 2, mix = (a, b, k) => a + (b - a) * k, clamp = (x) => Math.max(0, Math.min(1, x)), ease = (k) => k * k * (3 - 2 * k);
@@ -100,7 +101,7 @@ function drawLand(g, W, H, k, pts, capital) {
  * `clear()` : bas des textes de la scène, en pixels. `onPick(key)` : jeton touché. `onRead(x, y, quoi)` : ce qu'il y a sous la souris, ou rien. */
 function mount(canvas, model, {clear = () => 0, onPick = () => {}, onRead = () => {}} = {}) {
   const g = canvas.getContext('2d'), back = document.createElement('canvas'), quiet = matchMedia('(prefers-reduced-motion:reduce)'), arms = SLOTS.map(([at, x, v, rx, ry], i) => ({at, spot: [x, v], home: [rx, ry], order: i, side: Math.cos(at) >= 0 ? 1 : -1, kind: 'rest', item: null, out: 0, seen: 0, box: null}));
-  let W = 0, H = 0, k = 1, body, dots = [], shown = true, was = 0, drawn = 0, avg = 16, count = 0; const it = {arms, level: 0, frames: 0, cost: 0, land: '', size: ''};
+  let W = 0, H = 0, k = 1, body, dots = [], shown = true, was = 0, drawn = 0, avg = 16, count = 0; const it = {arms, level: 0, frames: 0, cost: 0, land: '', size: '', moving: true};
   /** Place les bras sous les textes. Ne refait la toile que si sa taille change. */
   function fit() {
     const r = canvas.getBoundingClientRect(), d = Math.min([2, 1.5, 1][it.level], devicePixelRatio || 1), size = `${r.width}x${r.height}x${d}`; if (!r.width) { W = 0; return; }
@@ -110,11 +111,12 @@ function mount(canvas, model, {clear = () => 0, onPick = () => {}, onRead = () =
   }
   /** Chaque jeton garde son bras tant qu'il est là. Une position prend la place d'une analyse s'il le faut. */
   function assign(dt) {
+    it.moving = false;
     const want = new Map([...model.scans.map((x) => [x.key, ['scan', x]]), ...model.holds.map((x) => [x.key, ['held', x]])]);
     for (const a of arms) if (a.item) { const w = want.get(a.item.key); if (w) { [a.kind, a.item] = w; a.leaving = false; want.delete(a.item.key); } else a.leaving = true; }
     for (const [kind, item] of [...want.values()].sort((x, y) => (y[0] === 'held') - (x[0] === 'held'))) { const a = arms.find((x) => !x.item) ?? (kind === 'held' ? arms.find((x) => x.kind === 'scan') : null); if (a) Object.assign(a, {item, kind, leaving: false, seen: 0}); }
     for (const a of arms) {
-      const goal = a.item && !a.leaving ? (a.kind === 'held' ? 1 : 0.55) : 0, step = quiet.matches ? 1 : 1 - Math.exp(-dt * (goal > a.out ? 2.4 : 3)); a.out += (goal - a.out) * step; a.seen += ((a.item && !a.leaving ? 1 : 0) - a.seen) * step; a.r = (a.kind === 'held' ? 27 : 23) * Math.max(k, 0.74);
+      const goal = a.item && !a.leaving ? (a.kind === 'held' ? 1 : 0.55) : 0, step = quiet.matches ? 1 : 1 - Math.exp(-dt * (goal > a.out ? 2.4 : 3)); if (Math.abs(goal - a.out) > 0.01) it.moving = true; a.out += (goal - a.out) * step; a.seen += ((a.item && !a.leaving ? 1 : 0) - a.seen) * step; a.r = (a.kind === 'held' ? 27 : 23) * Math.max(k, 0.74);
       if (a.leaving && a.out < 0.03) Object.assign(a, {item: null, kind: 'rest', leaving: false, box: null});
     }
   }
@@ -128,7 +130,7 @@ function mount(canvas, model, {clear = () => 0, onPick = () => {}, onRead = () =
   }
   function frame(ms) {
     requestAnimationFrame(frame); const gap = ms - was; was = ms;
-    if (!W || !shown || document.hidden || (quiet.matches && ms - drawn < 1000) || (it.level === 2 && ms - drawn < 30)) return;
+    if (!W || !shown || document.hidden || (quiet.matches && ms - drawn < 1000) || ((it.level === 2 || !it.moving) && ms - drawn < 30)) return;
     if (gap < 250 && !quiet.matches) { avg += (gap - avg) * 0.03; if (++count > 45 && avg > 26 && it.level < 2) { it.level++; count = 0; avg = 16; fit(); } }
     const a = performance.now(); draw(ms); it.frames++; it.cost += performance.now() - a;
   }
