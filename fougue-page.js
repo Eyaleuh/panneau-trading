@@ -127,7 +127,7 @@ function paintStake() {
   put($('stake'), usd(K.stake, 0)); put($('engaged'), `${N0.format(100 * used)} % du solde engagé`); put($('laststake'), last ? `Dernière mise : ${last[1]}, à ${time(last[0]).slice(0, 5)}.` : 'Aucune mise pour l\'instant.'); C.gauge($('gauge'), used);
 }
 function paintPast(now) {
-  const A = mine(); put($('exitat'), A.done[0] ? time(A.done[0].t1) : ''); C.ticket($('ticket'), A.done[0]); C.minis($('minis'), followed(), now, choose); C.bars($('bars'), A.done, A.open); const [win, lose] = C.hours($('stack'), A.done, now); put($('gains'), `+${usd(win)}`); put($('losses'), `−${usd(lose)}`);
+  const A = mine(); put($('exitat'), A.done[0] ? time(A.done[0].t1) : ''); C.ticket($('ticket'), A.done[0]); C.minis($('minis'), followed(), now, choose); C.bars($('bars'), A.done, A.open); const [win, lose] = C.hours($('stack'), A.done, now); put($('gains'), win ? signed(win) : ''); put($('losses'), lose ? signed(-lose) : '');
 }
 const KINDS = {tout: 'Tout', achat: 'Achats', vente: 'Ventes', stop: 'Stops', refus: 'Refus'};
 function paintLog() {
