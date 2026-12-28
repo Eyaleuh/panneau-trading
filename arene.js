@@ -1,8 +1,10 @@
-/* L'arène : cinq robots rapides s'affrontent sur toutes les cryptos de Binance. Argent fictif.
+/* L'arène : des robots rapides s'affrontent sur toutes les cryptos de Binance. Argent fictif.
    Un tour toutes les 5 minutes, à la fin de chaque bougie. Ni réseau ni horloge ici : mêmes prix, mêmes décisions, sur tous les appareils.
-   Règles fixées le 28 décembre 2026, avant d'avoir vu un seul résultat. La revente est la même pour tous : seule la façon de choisir change. */
+   Règles des cinq premiers fixées le 28 décembre 2026, avant d'avoir vu un seul résultat. Ils revendent tous de la même façon : seul leur choix change.
+   Le sixième, Élève, a appris le sien et a sa propre revente : arene-eleve.js. */
 (function (root) {
   'use strict';
+  const ELEVE = typeof module === 'object' && module.exports ? require('./arene-eleve.js') : root.Eleve;
   const MIN = 60000, TURN = 5 * MIN, HOUR = 60 * MIN;
   const RULE = Object.freeze({
     start: 1000, part: 0.10, slots: 5, least: 10,       // chaque robot : 1 000 $, 10 % de sa poche par achat, 5 achats à la fois, un seul achat par tour
@@ -13,22 +15,30 @@
     ko: 100,                                             // sous 100 $, un robot est éliminé
     opened: Date.UTC(2026, 11, 27, 22),                  // départ : 27 décembre 2026, 22 h UTC
   });
-  /** `pick` : la note d'une crypto pour ce robot, ou null si elle ne l'intéresse pas. Il achète la mieux notée. */
+  /** `pick` : la note d'une crypto pour ce robot, ou null si elle ne l'intéresse pas ; il achète la mieux notée. `choose` : un choix qui demande de tout regarder.
+      Un robot peut avoir sa propre revente (`goal`, `stop`, `hold`) et entrer plus tard (`since`). */
   const ROBOTS = [
     { id: 'radar', name: 'Radar', how: 'Achète quand le volume explose, avant que le prix bouge.', pick: (f) => (f.x15 >= 10 && Math.abs(f.r60) <= 0.015 ? f.x15 : null) },
     { id: 'fusee', name: 'Fusée', how: 'Achète quand le volume explose et que le prix monte.', pick: (f) => (f.x60 >= 5 && f.r60 >= 0.03 && f.r60 <= 0.15 && f.r5 >= 0 ? f.x60 : null) },
     { id: 'plongeur', name: 'Plongeur', how: 'Achète la crypto qui plonge alors que les autres tiennent.', pick: (f, market) => (f.r60 <= -0.05 && market > -0.015 ? -f.r60 : null) },
     { id: 'surfeur', name: 'Surfeur', how: 'Achète les plus fortes hausses du jour, si elles montent encore.', pick: (f) => (f.r24 >= 0.15 && f.r60 >= 0.02 && f.r5 >= 0 ? f.r24 : null) },
-    { id: 'de', name: 'Dé', how: 'Achète au hasard, au même moment que Fusée.', pick: null },
+    { id: 'de', name: 'Dé', how: 'Achète au hasard, au même moment que Fusée.', choose({ now, names, free, out }) {
+      const l = out.fusee ? names.filter((c) => free(c) && c !== out.fusee) : [];
+      return l.length ? l[Math.floor(chance(now) * l.length)] : null;
+    } },
+    { id: 'eleve', name: 'Élève', how: 'Attend une chute de tout le marché, puis achète la crypto que ses leçons préfèrent.', since: Date.UTC(2026, 11, 28, 22), goal: Infinity, stop: ELEVE.RULE.stop, hold: ELEVE.RULE.hold, choose: (all) => ELEVE.choose(all, RULE.traded) },
   ];
   const sum = (a, n = a.length) => { let s = 0; for (let i = a.length - n; i < a.length; i++) s += a[i]; return s; };
   const median = (a) => { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
   /** Un nombre au hasard entre 0 et 1, toujours le même pour le même tour. */
   const chance = (t) => { let x = Math.imul((t / TURN) | 0, 0x9E3779B1) >>> 0; x = Math.imul(x ^ (x >>> 16), 0x21F0AAAD) >>> 0; x = Math.imul(x ^ (x >>> 15), 0x735A2D97) >>> 0; return ((x ^ (x >>> 15)) >>> 0) / 4294967296; };
 
+  const own = (r) => ({ ...RULE, ...r });                          // les règles de ce robot : celles de tous, sauf ce qu'il a en propre
   const pocket = () => ({ cash: RULE.start, open: [], wanted: null, n: 0, wins: 0, ends: { objectif: 0, stop: 0, heure: 0, retrait: 0 }, last: [], ko: null });
   /** `ticks` : {PEPE: cran de prix}. `m` : ce que le robot retient de chaque crypto : 13 prix et 12 volumes de 5 minutes, 24 prix et 24 volumes d'une heure. */
-  const fresh = (ticks) => ({ v: 1, from: RULE.opened, t: null, ticks: { ...ticks }, m: {}, robots: Object.fromEntries(ROBOTS.map((r) => [r.id, pocket()])), curve: [] });
+  const fresh = (ticks) => join({ v: 1, from: RULE.opened, t: null, ticks: { ...ticks }, m: {}, robots: {}, curve: [] });
+  /** Une poche pour chaque robot qui n'en a pas encore : un nouveau venu dans un compte déjà ouvert. */
+  const join = (s) => { for (const { id } of ROBOTS) s.robots[id] ??= pocket(); return s; };
 
   const costOf = (s, c, price) => RULE.fee + RULE.slip + (s.ticks[c] ?? 0) / price / 2;
   const worth = (s, p, price) => p.u * price * (1 - costOf(s, p.c, price));
@@ -51,8 +61,8 @@
   }
   /** Achats décidés au tour d'avant, puis stops, puis objectifs. `done` : la bougie est finie. Sinon, seul ce qui est déjà certain : un objectif touché peut encore être suivi d'un stop. */
   function act(s, t, bars, done) {
-    for (const { id } of ROBOTS) {
-      const r = s.robots[id], w = r.wanted;
+    for (const robot of ROBOTS) {
+      const r = s.robots[robot.id], w = r.wanted, { goal, stop, hold } = own(robot);
       if (w && bars[w.c]) {
         const price = bars[w.c][0], k = Math.min(RULE.part * r.cash, r.cash - engaged(r));
         if (k >= RULE.least) r.open.push({ c: w.c, t, p: price, k, u: k / (price * (1 + costOf(s, w.c, price))), f: w.f });
@@ -61,10 +71,10 @@
       for (const p of [...r.open]) {
         const b = bars[p.c];
         if (!b) { if (done && t - p.t >= 26 * HOUR) sell(s, r, p, t + TURN, lastOf(s, p.c) ?? p.p, 'retrait'); continue; }   // retirée de Binance : vendue au dernier prix connu
-        const low = p.p * (1 - RULE.stop), high = p.p * (1 + RULE.goal);
+        const low = p.p * (1 - stop), high = p.p * (1 + goal);
         if (b[2] <= low) sell(s, r, p, t, Math.min(low, b[0]), 'stop');       // stop et objectif dans la même bougie : on compte le stop
         else if (b[1] >= high) { if (done) sell(s, r, p, t, Math.max(high, b[0]), 'objectif'); else p.hit = true; }
-        else if (done && t + TURN >= p.t + RULE.hold * MIN) sell(s, r, p, t + TURN, b[3], 'heure');
+        else if (done && t + TURN >= p.t + hold * MIN) sell(s, r, p, t + TURN, b[3], 'heure');
       }
     }
   }
@@ -96,18 +106,14 @@
     for (const { id } of ROBOTS) if (aims[id]) s.robots[id].wanted = { c: aims[id], f: short(F[aims[id]]) };
   }
   /** Ce que chaque robot achèterait avec ces chiffres : {radar: 'PEPE'}. */
-  function aim(s, now, F, names = Object.keys(F).sort()) {
+  function aim(s, now, F, names = Object.keys(F).sort(), skip = []) {
     const market = median(names.map((c) => F[c].r60)), out = {};
-    for (const { id, pick } of ROBOTS) {
+    for (const { id, pick, choose, since } of ROBOTS) {
       const r = s.robots[id], free = (c) => !r.open.some((p) => p.c === c) && !r.last.some((x) => x.c === c && now - x.e < RULE.again);
-      if (r.ko || r.open.length >= RULE.slots) continue;
-      if (pick) {
-        let top = 0;
-        for (const c of names) { const x = pick(F[c], market); if (x !== null && x > top && free(c)) { out[id] = c; top = x; } }
-      } else if (out.fusee) {                                                    // le témoin : une crypto au hasard, au même moment que Fusée
-        const l = names.filter((c) => free(c) && c !== out.fusee);
-        if (l.length) out[id] = l[Math.floor(chance(now) * l.length)];
-      }
+      if (r.ko || r.open.length >= RULE.slots || now < (since ?? 0) || skip.includes(id)) continue;
+      if (choose) { const c = choose({ s, now, F, names, free, out }); if (c) out[id] = c; continue; }
+      let top = 0;
+      for (const c of names) { const x = pick(F[c], market); if (x !== null && x > top && free(c)) { out[id] = c; top = x; } }
     }
     return out;
   }
@@ -126,7 +132,7 @@
   /** La course : un point par tour sur 12 heures, puis un par heure sur 14 jours, puis un toutes les 6 heures. */
   function record(s, now) {
     if (now < s.from) return;
-    s.curve.push([now, ...ROBOTS.map(({ id }) => +valueOf(s, s.robots[id]).toFixed(2))]);
+    s.curve.push([now, ...ROBOTS.map(({ id, since }) => (now < (since ?? 0) ? null : +valueOf(s, s.robots[id]).toFixed(2)))]);
     if (now % HOUR === 0) s.curve = s.curve.filter(([t], i) => !i || now - t <= 12 * HOUR || (t % HOUR === 0 && (now - t <= 14 * 24 * HOUR || t % (6 * HOUR) === 0)));
   }
 
@@ -137,6 +143,6 @@
     return now;
   }
 
-  const api = { MIN, TURN, HOUR, RULE, ROBOTS, fresh, step, during, facts, aim, glance, valueOf, worth, engaged, costOf, lastOf, median, chance };
+  const api = { MIN, TURN, HOUR, RULE, ROBOTS, fresh, join, step, during, facts, aim, glance, valueOf, worth, engaged, costOf, lastOf, median, chance, own };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.Arene = api;
 })(typeof window === 'undefined' ? globalThis : window);

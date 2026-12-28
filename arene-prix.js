@@ -116,7 +116,7 @@
       if (!r.ok) throw new Error(`compte : ${r.status}`);
       const s = await r.json();
       if (s.v !== 1) throw new Error('compte : version inconnue');
-      return s;
+      return A.join(s);
     }
     async function start() {
       me.shift = await clock() - Date.now();

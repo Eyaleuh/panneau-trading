@@ -49,6 +49,16 @@
       }
     }
 
+    /** Le marché : la moitié des cryptos est à sa gauche. Élève attend qu'il passe sa ligne. */
+    function crowd() {
+      const m = view?.market, small = W < 700, x = px(o.wait), dim = view?.pick && view.pick !== 'eleve', hot = m?.now || view?.pick === 'eleve', c = COLORS.eleve[0];
+      g.strokeStyle = tint(c, dim ? 0.2 : hot ? 1 : 0.75); g.lineWidth = hot ? 2.4 : 1.4; g.setLineDash(m?.now ? [] : [5, 6]); g.beginPath(); g.moveTo(x, box[1] + (small ? 26 : 32)); g.lineTo(x, box[3]); g.stroke(); g.setLineDash([]);
+      text(o.names.eleve, x, box[1] + (small ? 19 : 24), tint(c, dim ? 0.3 : 1), `700 ${small ? 13 : 16}px ${BIG}`, 'center');
+      if (!m) return;
+      const y = box[1], q = px(m.hour); g.strokeStyle = `rgba(${CHALK},.4)`; g.lineWidth = 1; g.beginPath(); g.moveTo(q, y); g.lineTo(q, box[3]); g.stroke();
+      g.fillStyle = '#fff'; g.beginPath(); g.moveTo(q, y + 6); g.lineTo(q + 6, y - 3); g.lineTo(q - 6, y - 3); g.closePath(); g.fill(); text('marché', q, y - 8, '#fff', `500 ${small ? 11.5 : 13}px ${MONO}`, 'center');
+    }
+
     function dot(d, c, dim) {
       const f = d.f, a = f.quiet ? 0.26 : dim ? 0.28 : 0.72, { x, y, r } = d;
       if (d.flash > 0.02) { g.fillStyle = `rgba(${d.rise ? GAIN : LOSS},${0.3 * d.flash})`; g.beginPath(); g.arc(x, y, r + 5 * d.flash + 1, 0, 7); g.fill(); }
@@ -85,7 +95,7 @@
       if (slow > 62 && sharp > 1 && ts - changed > 2500 && !still.matches) { sharp -= 0.5; slow = 33; changed = ts; const keep = [...dots.values()].map((d) => [d, d.x, d.y]); measure(); for (const [d, x, y] of keep) { d.x = x; d.y = y; } }
       const ease = still.matches ? 1 : 1 - Math.exp(-Math.min(gap, 400) / 220), pick = view?.pick;
       g.clearRect(0, 0, W, H);
-      ground();
+      ground(); crowd();
       if (!view) return;
       const mine = new Set(view.held.filter((p) => p.id === pick).map((p) => p.c));
       for (const d of dots.values()) { if (d.x === undefined) { d.x = d.tx; d.y = d.ty; } else { d.x += (d.tx - d.x) * ease; d.y += (d.ty - d.y) * ease; } d.flash *= Math.exp(-gap / 650); }

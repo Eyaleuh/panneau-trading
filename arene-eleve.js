@@ -1,0 +1,56 @@
+/* Élève, le robot qui a appris. Il attend une chute de tout le marché, puis achète la crypto que ses leçons notent le mieux.
+   Ses leçons (arene-lecon.js) viennent de 30 mois de prix, mai 2023 à octobre 2025 : reports/memecoins/arene/eleve/README.md. Elles ne changent plus. */
+(function (root) {
+  'use strict';
+  const node = typeof module === 'object' && module.exports, LESSON = node ? require('./arene-lecon.js') : root.Lecon;
+  const RULE = Object.freeze({ hour: -0.025, five: -0.01, stop: 0.15, hold: 60 });   // la moitié des cryptos ont perdu 2,5 % en une heure, et 1 % en 5 minutes ; revente une heure après, ou à -15 %
+  const median = (a) => { if (!a.length) return 0; const b = Float64Array.from(a).sort(), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+
+  /** Les 33 indices de chaque crypto, dans l'ordre de l'apprentissage, avec la seule mémoire de l'arène : 13 prix et 12 volumes de 5 minutes, 24 prix et 24 volumes d'une heure. */
+  function clues(m, ticks, now, floor) {
+    const own = {}, list = [];
+    for (const c in m) {
+      const { c: p, v, hc, hv, live } = m[c];
+      if (!live || p.length < 13 || hv.length < 24) continue;
+      let day = 0, hour = 0, four = 0, s5 = 0, sh = 0, top = -Infinity, low = Infinity;
+      for (let i = 0; i < 24; i++) { day += hv[i]; if (i >= 20) four += hv[i]; top = Math.max(top, hc[i]); low = Math.min(low, hc[i]); if (i) sh += (hc[i] / hc[i - 1] - 1) ** 2; }
+      if (day < floor) continue;
+      for (let i = 0; i < 12; i++) { hour += v[i]; s5 += (p[i + 1] / p[i] - 1) ** 2; }
+      const x = p[12];
+      own[c] = [x / p[11] - 1, x / p[10] - 1, x / p[9] - 1, x / p[6] - 1, x / p[0] - 1, x / hc[20] - 1, x / hc[12] - 1, x / hc[0] - 1,      // variation en 5, 10, 15, 30 et 60 minutes, puis 4, 12 et 24 heures
+        v[11] / (day / 288), (v[11] + v[10] + v[9]) / (day / 96), hour / (day / 24), four / (day / 6),                                        // volume de 5, 15, 60 minutes et 4 heures, par rapport au jour
+        Math.sqrt(s5 / 12), Math.sqrt(sh / 23), x / top - 1, x / low - 1, day, (ticks[c] ?? 0) / x];                                            // agitation, distance au plus haut et au plus bas du jour, échanges, cran de prix
+      list.push(c);
+    }
+    const n = list.length, col = (q) => list.map((c) => own[c][q]);
+    if (!n) return own;
+    const r60 = col(4), sorted = Float64Array.from(r60).sort(), below = (x) => { let a = 0, b = n; while (a < b) { const k = (a + b) >> 1; if (sorted[k] < x) a = k + 1; else b = k; } return a; };
+    const m5 = median(col(0)), m15 = median(col(2)), m60 = median(r60), m4 = median(col(5)), m24 = median(col(7)), mx = median(col(10)), down = r60.filter((x) => x <= -0.02).length / n, at = Math.floor(now / 3600000) % 24;
+    for (const c of list) { const o = own[c]; o.push(m5, m15, m60, m4, m24, mx, down, n, o[2] - m15, o[4] - m60, o[7] - m24, below(o[4]) / n, o[2] / o[13], o[4] / o[13], at); }   // l'état du marché, et la place de la crypto parmi les autres
+    return own;
+  }
+
+  /** La note d'une crypto : chaque arbre pose quelques questions et donne un avis ; la note est la somme des avis. */
+  function note(x) {
+    const f = x.map(Math.fround);
+    let s = 0;
+    for (const [ask, limit, yes, no, say] of LESSON.arbres) { let i = 0; while (i >= 0) i = f[ask[i]] <= limit[i] ? yes[i] : no[i]; s += say[-i - 1]; }
+    return s;
+  }
+
+  /** L'état du marché que l'élève surveille : la crypto du milieu, en une heure et en 5 minutes. */
+  const market = (F, names) => ({ hour: median(names.map((c) => F[c].r60)), five: median(names.map((c) => F[c].r5)) });
+  const moment = (m) => m.hour <= RULE.hour && m.five <= RULE.five;
+
+  /** Son choix à la fin d'un tour, ou null. */
+  function choose({ s, now, F, names, free }, floor) {
+    if (!moment(market(F, names))) return null;
+    const own = clues(s.m, s.ticks, now, floor);
+    let best = null, top = -Infinity;
+    for (const c of names) if (own[c] && free(c)) { const x = note(own[c]); if (x > top) { top = x; best = c; } }
+    return best;
+  }
+
+  const api = { RULE, clues, note, market, moment, choose };
+  if (node) module.exports = api; else root.Eleve = api;
+})(typeof window === 'undefined' ? globalThis : window);

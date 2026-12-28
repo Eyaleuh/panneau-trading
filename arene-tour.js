@@ -2,7 +2,7 @@
      node arene-tour.js etat.json        (sans fichier : tout est recalculé depuis le départ) */
 const fs = require('fs'), A = require('./arene.js'), X = require('./arene-prix.js'), file = process.argv[2];
 (async () => {
-  const t0 = Date.now(), ticks = await X.market(), s = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : A.fresh(ticks), n = Object.keys(ticks).length;
+  const t0 = Date.now(), ticks = await X.market(), s = fs.existsSync(file) ? A.join(JSON.parse(fs.readFileSync(file, 'utf8'))) : A.fresh(ticks), n = Object.keys(ticks).length;
   if (s.v !== 1 || s.from !== A.RULE.opened) throw new Error('ce compte ne vient pas de cette arène');
   if (n < 200) throw new Error(`seulement ${n} cryptos ouvertes : liste douteuse`);
   const held = new Set(A.ROBOTS.flatMap(({ id }) => [...s.robots[id].open.map((p) => p.c), s.robots[id].wanted?.c]));
