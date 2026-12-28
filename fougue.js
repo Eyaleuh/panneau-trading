@@ -142,7 +142,7 @@ function step(s, coins, now, sol, K, emit = () => {}, random = Math.random) {
   const fire = (type, fields) => tell(s, now, type, fields, K, emit), {rule, luck} = s.accounts, why = (c) => ({score: c.score, signals: points(c.signals, K), data: tidy(c.data)});
   for (const c of coins.values()) {  // ce qu'on voit : score, filtres, prix. Gardé pour pouvoir revoir la session.
     examine(c, now, sol, K); const o = c.out ??= {}, p = price(c), token = tokenOf(c);
-    if (c.score !== null && (!(Math.abs(c.score - o.score) < 3) || now - o.scored >= MIN)) { Object.assign(o, {score: c.score, scored: now}); fire('token_scored', {token, ...why(c)}); }
+    if (c.score !== null && (!(Math.abs(c.score - o.score) < 3) || now - o.scored >= MIN)) { Object.assign(o, {score: c.score, scored: now}); fire('token_scored', {token, ...why(c), ...(c.big ? {big: {...c.big, share: +c.big.share.toFixed(2)}} : {})}); }
     const key = c.checks.map((x) => x.passed).join(); if (key !== o.checks && !c.checks.some((x) => x.passed === null)) { o.checks = key; fire('safety_checked', {token, checks: c.checks, passed: c.passed}); }
     if (c.live && p > 0 && p !== o.price && !(now - o.priced < (held(rule, c.mint) || held(luck, c.mint) ? 5000 : 30000))) { Object.assign(o, {price: p, priced: now}); fire('price_tick', {token, price: p * sol, level: p, reserve: c.Q, sol}); }
   }

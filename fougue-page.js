@@ -2,7 +2,7 @@
  * simple texte : n'importe qui peut nommer un memecoin comme il veut. */
 (function () {
 'use strict';
-const K = window.FOUGUE, F = window.Fougue, D = window.Direct, C = window.Cartes, MIN = 60e3, HOUR = 60 * MIN, KEY = 'fougue-v1', OPENED = Date.now(), {N0, N1, N2, usd, signed, pct} = F, {$, put, el, tie, time, tone, capital, since, few, part} = C;
+const K = window.FOUGUE, F = window.Fougue, D = window.Direct, C = window.Cartes, R = window.Replay, MIN = 60e3, HOUR = 60 * MIN, KEY = 'fougue-v1', OPENED = Date.now(), {N0, N1, N2, usd, signed, pct} = F, {$, put, el, tie, time, tone, capital, since, few, part} = C;
 const LINES = innerWidth > 760 ? 14 : 9;
 const S = {state: load(), leader: false, busy: false, pick: null, kind: 'tout', who: '', lines: LINES, open: null, cut: false};
 
@@ -15,13 +15,16 @@ let savedAt = 0, saveFailed = false;
 function save(force) {
   if (!S.leader || (!force && Date.now() - savedAt < 5000)) return;
   try { localStorage.setItem(KEY, JSON.stringify(S.state)); saveFailed = false; } catch { saveFailed = true; }
-  savedAt = Date.now(); flush();
+  savedAt = Date.now(); flush(!!force);
 }
-const past = {db: null, wait: []};
+const past = {db: null, wait: [], t: 0};
 const openPast = () => new Promise((ok) => { try { const r = indexedDB.open('fougue', 1); r.onupgradeneeded = () => r.result.createObjectStore('lots', {keyPath: 'id'}); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => ok(null); } catch { ok(null); } });
 /** Une opération sur l'historique. Sans historique (navigation privée), tout le reste marche quand même. */
 const ask = (mode, f) => new Promise((ok) => { if (!past.db) return ok(null); try { const t = past.db.transaction('lots', mode), out = {}; f(t.objectStore('lots'), out); t.oncomplete = () => ok(out.value ?? null); t.onerror = t.onabort = () => ok(null); } catch { ok(null); } });
-function flush() { const lot = past.wait; if (!lot.length) return; past.wait = []; ask('readwrite', (s) => s.put({id: +lot[0].id, last: +lot.at(-1).id, t: lot.at(-1).ts, events: lot})); }
+function flush(force = true) { const lot = past.wait; if (!lot.length || (!force && lot.length < 200 && Date.now() - past.t < 20000)) return; past.wait = []; past.t = Date.now(); ask('readwrite', (s) => s.put({id: +lot[0].id, last: +lot.at(-1).id, t: lot.at(-1).ts, events: lot})); }
+/** Photo du compte : le point de départ d'un replay. */
+const snap = () => { flush(); return ask('readwrite', (s) => s.put({id: S.state.id + 0.5, last: S.state.id, t: Date.now(), snap: structuredClone(S.state)})); };
+const allLots = () => ask('readonly', (s, out) => { s.getAll().onsuccess = (e) => { out.value = e.target.result; }; });
 const lastLot = () => ask('readonly', (s, out) => { s.openCursor(null, 'prev').onsuccess = (e) => { out.value = e.target.result?.value; }; });
 const prune = () => ask('readwrite', (s) => { s.openCursor().onsuccess = (e) => { const c = e.target.result; if (c && c.value.t < Date.now() - 48 * HOUR) { c.delete(); c.continue(); } }; });
 
@@ -44,20 +47,23 @@ async function beat(gap = 1000) {
     return;
   }
   const coins = followed();
-  for (const c of D.coins.values()) if (c.isNew) { delete c.isNew; F.tell(S.state, now, 'pool_detected', {token: F.tokenOf(c), liquidityUsd: Math.round(c.reserve ?? 0)}, K, emit); }
+  for (const c of D.coins.values()) if (c.isNew) { delete c.isNew; F.tell(S.state, now, 'pool_detected', {token: F.tokenOf(c), liquidityUsd: Math.round(c.reserve ?? 0), createdAt: c.born}, K, emit); }
   F.step(S.state, new Map(coins.map((c) => [c.mint, c])), now, D.sol, K, emit);
   const cut = coins.length > 0 && !coins.some((c) => c.live); if (cut !== S.cut && now - OPENED > 30000) { S.cut = cut; F.tell(S.state, now, 'bot_error', {message: cut ? 'Connexion à Solana perdue : aucune décision, reprise automatique' : 'Connexion à Solana retrouvée'}, K, emit); news = true; }
   // Un memecoin refusé par un filtre laisse sa place pendant une demi-heure, un par candidat qui attend.
   const keep = new Set([...D.keep(), S.pick]); let places = D.waiting(); for (const c of coins) if (places > 0 && c.failed && F.observed(c, now, K) && now - c.from > K.observe + 2 * MIN && !keep.has(c.mint)) { places--; D.rest(c, 30 * MIN); }
-  save(); if (news && !document.hidden) { news = false; paint(); }
+  save(); if (news && !document.hidden && !view.replay) { news = false; paint(); }
 }
 
 // --- Choisir ce qu'on montre --------------------------------------------------------------------------
-const mine = () => S.state.accounts.rule, heldBy = (mint) => mine().open.find((p) => p.token.address === mint);
+/** Ce que l'écran montre : le direct, ou une session rejouée. Les décisions, elles, ne regardent que le direct. */
+const live = {replay: false, get state() { return S.state; }, get now() { return Date.now(); }, get sol() { return D.sol; }, get births() { return D.births; }, list: followed, coin: (mint) => D.coins.get(mint)};
+let view = live;
+const mine = () => view.state.accounts.rule, heldBy = (mint) => mine().open.find((p) => p.token.address === mint);
 /** Le memecoin montré dans les cartes : celui qu'on a touché, sinon une position, sinon le meilleur score. */
 function picked() {
-  const on = (mint) => { const c = D.coins.get(mint); return c?.vaults && c.B > 0 ? c : null; };
-  return on(S.pick) ?? mine().open.map((p) => on(p.token.address)).find(Boolean) ?? followed().filter((x) => x.data).sort((a, b) => (b.score ?? -1) - (a.score ?? -1))[0] ?? null;
+  const on = (mint) => { const c = view.coin(mint); return c?.vaults && c.B > 0 ? c : null; };
+  return on(S.pick) ?? mine().open.map((p) => on(p.token.address)).find(Boolean) ?? view.list().filter((x) => x.data).sort((a, b) => (b.score ?? -1) - (a.score ?? -1))[0] ?? null;
 }
 const choose = (mint, keep) => { S.pick = S.pick === mint && !keep ? null : mint; paint(); };
 /** Depuis la créature : montre le détail, et y descend sur un téléphone. */
@@ -73,17 +79,17 @@ function lines(ul, list, keyOf, make, update) {
 // --- Cartes -------------------------------------------------------------------------------------------
 let order = [], sortedAt = 0;
 function paintPools(now, chosen) {
-  const all = followed(), ul = $('pools'), A = mine();
-  if (now - sortedAt > 5000 || order.length < Math.min(8, all.length)) { sortedAt = now; order = [...all].sort((a, b) => !!heldBy(b.mint) - !!heldBy(a.mint) || (b.score ?? -1) - (a.score ?? -1) || a.born - b.born).map((c) => c.mint); }
-  const list = order.map((m) => D.coins.get(m)).filter((c) => c?.vaults && c.B > 0).slice(0, 8);
-  put($('found'), all.length ? `${all.length} suivis` : ''); $('born').hidden = !S.state.found; put($('born'), `${N0.format(A.n + A.open.length)} achetés sur ${N0.format(S.state.found)} trouvés.${D.births ? ` ${N0.format(D.births)} créés sur pump.fun depuis l'ouverture.` : ''}`);
+  const all = view.list(), ul = $('pools'), A = mine();
+  if (Math.abs(now - sortedAt) > 5000 || order.length < Math.min(8, all.length)) { sortedAt = now; order = [...all].sort((a, b) => !!heldBy(b.mint) - !!heldBy(a.mint) || (b.score ?? -1) - (a.score ?? -1) || a.born - b.born).map((c) => c.mint); }
+  const list = order.map((m) => view.coin(m)).filter((c) => all.includes(c)).slice(0, 8);
+  put($('found'), all.length ? `${all.length} suivis` : ''); $('born').hidden = !view.state.found; put($('born'), `${N0.format(A.n + A.open.length)} achetés sur ${N0.format(view.state.found)} trouvés.${view.births ? ` ${N0.format(view.births)} créés sur pump.fun depuis l'ouverture.` : ''}`);
   if (!list.length) { ul.rows?.clear(); if (!ul.querySelector('.none')) ul.replaceChildren(el('li', 'none', 'Les premiers arrivent dans quelques secondes.')); return; }
   lines(ul, list, (c) => c.mint, (c) => {
     const li = el('li'), b = el('button'), n = el('span', 'n'), name = el('span', 'cut'), age = el('span', 'm'), score = el('span', 'm s'), meter = el('span', 'meter'), bar = el('i');
     meter.append(bar); n.append(name, age); b.append(el('span', 'coin'), n, score, meter); b.addEventListener('click', () => choose(c.mint)); li.append(b); return {li, b, name, age, score, bar};
   }, (r, c) => {
     if (r.img !== c.img + c.sym) { r.img = c.img + c.sym; r.b.firstChild.replaceWith(badge(c)); } const none = c.score === null || c.score === undefined;
-    put(r.name, c.sym); put(r.age, since(now - c.born)); put(r.score, none ? '…' : c.score); r.bar.style.width = `${none ? 0 : c.score}%`; r.bar.className = c.score >= K.entry ? 'ok' : ''; r.b.setAttribute('aria-pressed', c === chosen); r.b.title = c.name || c.sym;
+    put(r.name, c.sym); put(r.age, c.born ? since(now - c.born) : ''); put(r.score, none ? '…' : c.score); r.bar.style.width = `${none ? 0 : c.score}%`; r.bar.className = c.score >= K.entry ? 'ok' : ''; r.b.setAttribute('aria-pressed', c === chosen); r.b.title = c.name || c.sym;
   });
 }
 function paintFilters(c) {
@@ -108,7 +114,7 @@ function paintFollow(c, now) {
   discs.hidden = !open.length || (open.length === 1 && !!p);
   lines(discs, open, (x) => x.id, (x) => { const li = el('li'), b = el('button'); b.append(badge({sym: x.token.symbol, img: x.token.imageUrl})); b.addEventListener('click', () => choose(x.token.address, true)); li.append(b); return {li, b}; },
     (r, x) => { const gain = x.now / x.cost - 1, text = `${x.token.symbol}, ${signed(gain, part)}`; r.b.className = gain >= 0 ? 'win' : 'lose'; r.b.setAttribute('aria-pressed', x === p); if (r.b.title !== text) { r.b.title = text; r.b.setAttribute('aria-label', text); } });
-  const nums = $('fnums'), cell = (i, label, v, cls = '') => { const b = nums.children[i]; put(b.firstChild, label); put(b.lastChild, v); b.lastChild.className = cls; }, sol = D.sol;
+  const nums = $('fnums'), cell = (i, label, v, cls = '') => { const b = nums.children[i]; put(b.firstChild, label); put(b.lastChild, v); b.lastChild.className = cls; }, sol = view.sol;
   if (!c) { put($('fgain'), '…'); put($('fsub'), 'En attente d\'un memecoin.'); $('track').replaceChildren(); return; }
   if (p) {
     const gain = p.now / p.cost - 1; put($('fgain'), signed(gain, part)); $('fgain').className = tone(gain); put($('fsub'), p.exit ? 'Vente en cours' : !c.live ? 'Prix perdu, reconnexion' : `${signed(p.now - p.cost)}, depuis ${since(now - p.t)}`);
@@ -119,19 +125,19 @@ function paintFollow(c, now) {
   }
 }
 function paintWhales(c) {
-  const r = c?.rug, b = c?.big; put($('wname'), c?.sym ?? ''); C.dial($('dial'), r ? Math.min(100, r.top10) : null);
-  put($('wtext'), !r ? 'Vérification des porteurs en cours.' : tie(`Les 10 premiers ont ${N0.format(r.top10)} % des jetons.`)); put($('wbig'), !r ? '' : b ? tie(`À ${time(b.t).slice(0, 5)}, ${b.buy ? 'achat' : 'vente'} de ${N1.format(b.share)} % des jetons d'un coup.`) : 'Aucun gros mouvement vu.');
+  const top = c?.data?.top10 ?? null, b = c?.big; put($('wname'), c?.sym ?? ''); C.dial($('dial'), top === null ? null : Math.min(100, top));
+  put($('wtext'), top === null ? 'Vérification des porteurs en cours.' : tie(`Les 10 premiers ont ${N0.format(top)} % des jetons.`)); put($('wbig'), top === null ? '' : b ? tie(`À ${time(b.t).slice(0, 5)}, ${b.buy ? 'achat' : 'vente'} de ${N1.format(b.share)} % des jetons d'un coup.`) : 'Aucun gros mouvement vu.');
 }
 function paintStake() {
   const A = mine(), used = A.open.reduce((s, p) => s + p.cost, 0) / Math.max(1, F.balance(A, K)), last = [...A.open.map((p) => [p.t, p.token.symbol]), ...A.done.slice(0, 5).map((d) => [d.t0, d.token.symbol])].sort((a, b) => b[0] - a[0])[0];
   put($('stake'), usd(K.stake, 0)); put($('engaged'), `${N0.format(100 * used)} % du solde engagé`); put($('laststake'), last ? `Dernière mise : ${last[1]}, à ${time(last[0]).slice(0, 5)}.` : 'Aucune mise pour l\'instant.'); C.gauge($('gauge'), used);
 }
 function paintPast(now) {
-  const A = mine(); put($('exitat'), A.done[0] ? time(A.done[0].t1) : ''); C.ticket($('ticket'), A.done[0]); C.minis($('minis'), followed(), now, choose); C.bars($('bars'), A.done, A.open); const [win, lose] = C.hours($('stack'), A.done, now); put($('gains'), win ? signed(win) : ''); put($('losses'), lose ? signed(-lose) : '');
+  const A = mine(); put($('exitat'), A.done[0] ? time(A.done[0].t1) : ''); C.ticket($('ticket'), A.done[0]); C.minis($('minis'), view.list(), now, choose); C.bars($('bars'), A.done, A.open); const [win, lose] = C.hours($('stack'), A.done, now); put($('gains'), win ? signed(win) : ''); put($('losses'), lose ? signed(-lose) : '');
 }
 const KINDS = {tout: 'Tout', achat: 'Achats', vente: 'Ventes', stop: 'Stops', refus: 'Refus'};
 function paintLog() {
-  const log = S.state.log.filter((e) => (e.account ?? 'rule') === 'rule'), key = [log[0]?.id, log.length, S.kind, S.who, S.lines, S.open].join('|'); if (S.shown === key) return; S.shown = key;
+  const log = view.state.log.filter((e) => (e.account ?? 'rule') === 'rule'), key = [log[0]?.id, log.length, S.kind, S.who, S.lines, S.open].join('|'); if (S.shown === key) return; S.shown = key;
   for (const b of $('tools').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.kind === S.kind);
   const names = new Map(); for (const e of log) if (e.token) names.set(e.token.address, e.token.symbol); const twice = [...names.values()].filter((n, i, a) => a.indexOf(n) !== i), who = $('who'), want = [['', 'Tous les memecoins'], ...[...names].map(([a, n]) => [a, twice.includes(n) ? `${n} (${a.slice(0, 4)}…)` : n]).sort((a, b) => a[1].localeCompare(b[1]))];
   if (who.key !== JSON.stringify(want)) { who.key = JSON.stringify(want); who.replaceChildren(...want.map(([v, text]) => { const o = el('option', '', text); o.value = v; return o; })); who.value = S.who; if (who.value !== S.who) { S.who = ''; who.value = ''; } }
@@ -146,7 +152,7 @@ function paintLog() {
 }
 
 // --- La scène : le solde, et la créature ------------------------------------------------------------------
-const model = {mood: 'calme', curve: [[S.state.since, K.capital], [Date.now(), K.capital]], capital: K.capital, holds: [], scans: []};
+const model = {mood: 'calme', curve: [[view.state.since, K.capital], [view.now, K.capital]], capital: K.capital, holds: [], scans: []};
 /** L'humeur de Fougue, et la phrase qui l'explique. */
 function mood(now, all, best) {
   const A = mine(), stop = F.blocked(A, K), recent = A.done.filter((d) => now - d.t1 < HOUR), sum = recent.reduce((s, d) => s + d.pnl, 0), n = A.open.length;
@@ -158,13 +164,14 @@ function mood(now, all, best) {
   return ['calme', all.length ? `Calme : elle observe ${all.length} memecoin${all.length > 1 ? 's' : ''}.${best ? ` Le plus proche d'un achat : ${best.sym}, score ${best.score}.` : ''}` : 'Calme : elle cherche des memecoins qui bougent.'];
 }
 function paintScene(now) {
-  const A = mine(), v = F.balance(A, K), gain = Math.round(100 * (v - K.capital)) / 100, all = followed(), rated = all.filter((c) => c.live && c.checks && !c.failed && !heldBy(c.mint)).sort((a, b) => (b.score ?? -1) - (a.score ?? -1)), stop = F.blocked(A, K);
-  put($('balance'), usd(v)); $('balance').style.setProperty('--len', $('balance').textContent.length); put($('gain'), gain ? `${signed(gain)} (${signed(gain / K.capital, (x) => `${N2.format(100 * x)} %`)}) depuis le départ` : 'Aucun gain ni perte pour l\'instant'); $('gain').className = `m ${tone(gain)}`; put($('luck'), `Témoin au hasard : ${usd(F.balance(S.state.accounts.luck, K))}`);
+  const A = mine(), v = F.balance(A, K), gain = Math.round(100 * (v - K.capital)) / 100, all = view.list(), rated = all.filter((c) => c.live && c.checks && !c.failed && !heldBy(c.mint)).sort((a, b) => (b.score ?? -1) - (a.score ?? -1)), stop = F.blocked(A, K);
+  put($('balance'), usd(v)); $('balance').style.setProperty('--len', $('balance').textContent.length); put($('gain'), gain ? `${signed(gain)} (${signed(gain / K.capital, (x) => `${N2.format(100 * x)} %`)}) depuis le départ` : 'Aucun gain ni perte pour l\'instant'); $('gain').className = `m ${tone(gain)}`; put($('luck'), `Témoin au hasard : ${usd(F.balance(view.state.accounts.luck, K))}`);
   put($('won'), `${A.wins} sur ${A.n}`); put($('rate'), A.n ? `${N0.format(100 * A.wins / A.n)} %` : '—'); put($('slots'), `${A.open.length} sur ${K.positions}`);
-  const step = Math.ceil(A.curve.length / 240) || 1; model.curve = [[S.state.since, K.capital], ...A.curve.filter((_, i) => i % step === 0), [now, v]];
+  const step = Math.ceil(A.curve.length / 240) || 1; model.curve = [[view.state.since, K.capital], ...A.curve.filter((_, i) => i % step === 0), [now, v]];
   model.holds = A.open.map((p) => ({key: p.token.address, sym: p.token.symbol, img: p.token.imageUrl, gain: p.now / p.cost - 1})); model.scans = rated.slice(0, 4).map((c) => ({key: c.mint, sym: c.sym, img: c.img, score: c.score}));
   const [m, text] = mood(now, all, rated.find((c) => c.score !== null && c.score !== undefined)); model.mood = m; put($('mood'), tie(text));
-  const no = saveFailed ? 'Le navigateur refuse d\'enregistrer : cette session sera perdue en fermant la page.' : S.leader && stop && !/positions/.test(stop) ? `${capital(stop)}.` : ''; $('alarm').hidden = !no; put($('alarm'), no);
+  put($('when'), view.replay ? `Solde fictif, à ${time(now)}` : 'Solde fictif');
+  const no = view.replay ? '' : saveFailed ? 'Le navigateur refuse d\'enregistrer : cette session sera perdue en fermant la page.' : S.leader && stop && !/positions/.test(stop) ? `${capital(stop)}.` : ''; $('alarm').hidden = !no; put($('alarm'), no);
 }
 /** Étiquette sous la souris : un memecoin, ou le solde à un moment. */
 function readScene(x, y, what) {
@@ -174,10 +181,37 @@ function readScene(x, y, what) {
   const W = $('stage').clientWidth, w = tag.offsetWidth / 2 + 8; tag.style.left = `${Math.min(W - w, Math.max(w, x))}px`; tag.style.top = `${y}px`;
 }
 function paint() {
-  const now = Date.now(), all = followed(), up = all.some((c) => c.live), c = picked();
-  $('status').className = up ? 'on' : all.length || D.retry ? 'off' : ''; put($('state'), S.busy ? 'Rattrapage des minutes manquées…' : !S.leader ? 'Déjà ouverte dans un autre onglet' : up ? `En direct, ${all.filter((x) => x.live).length} suivis` : all.length || D.retry ? 'Déconnectée, reconnexion…' : 'Connexion…'); put($('clock'), `${new Date(now).toISOString().slice(11, 19)} UTC`);
-  paintScene(now); paintPools(now, c); paintFilters(c); paintFollow(c, now); paintWhales(c); paintStake(); paintPast(now); paintScore(c, now); paintLog();
+  const now = view.now, all = view.list(), up = all.some((c) => c.live), c = picked();
+  $('status').className = view.replay ? 'again' : up ? 'on' : all.length || D.retry ? 'off' : '';
+  put($('state'), view.replay ? `Replay du ${new Date(now).toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'})}` : S.busy ? 'Rattrapage des minutes manquées…' : !S.leader ? 'Déjà ouverte dans un autre onglet' : up ? `En direct, ${all.filter((x) => x.live).length} suivis` : all.length || D.retry ? 'Déconnectée, reconnexion…' : 'Connexion…'); put($('clock'), `${new Date(now).toISOString().slice(11, 19)} UTC`);
+  paintScene(now); paintPools(now, c); paintFilters(c); paintFollow(c, now); paintWhales(c); paintStake(); paintPast(now); paintScore(c, now); paintLog(); if (view.replay) paintBar();
 }
+
+// --- Revoir une session ----------------------------------------------------------------------------------
+const SPEEDS = [1, 5, 20], dayName = (t) => { const d = new Date(t), today = new Date(), gap = Math.round((new Date(today).setHours(12, 0, 0, 0) - new Date(t).setHours(12, 0, 0, 0)) / 864e5); return gap === 0 ? 'Aujourd\'hui' : gap === 1 ? 'Hier' : d.toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'}); }, hm = (t) => time(t).slice(0, 5), many = (n, word) => `${n || 'aucun'} ${word}${n > 1 ? 's' : ''}`.replace('aucun vente', 'aucune vente');
+/** La liste des sessions gardées dans ce navigateur, la plus récente d'abord. */
+async function openSessions() {
+  const box = $('sessions'), ul = $('slist'); box.hidden = false; $('rewind').setAttribute('aria-expanded', 'true'); ul.replaceChildren(el('li', 'none', 'Lecture des sessions…')); flush(); await new Promise((r) => setTimeout(r, 30));
+  const list = R.sessions(await allLots() ?? [], K).reverse(); S.sessions = list;
+  ul.replaceChildren(...(list.length ? list.map((s, i) => {
+    const li = el('li'), b = el('button'), gain = Math.round(100 * (s.end - s.start)) / 100, now = i === 0 && Date.now() - s.to < 2 * MIN, p = el('span'); p.append(el('b', '', `${dayName(s.from)}, de ${hm(s.from)} à ${now ? 'maintenant' : hm(s.to)}`), el('small', '', `${since(s.to - s.from)}, ${many(s.buys, 'achat')}, ${many(s.sells, 'vente')}`));
+    b.append(p, el('span', `m ${tone(gain)}`, gain ? signed(gain) : usd(0))); b.addEventListener('click', () => startReplay(s)); li.append(b); return li;
+  }) : [el('li', 'none', 'Aucune session à revoir pour l\'instant. Garde la page ouverte au moins une minute.')]));
+}
+function closeSessions() { $('sessions').hidden = true; $('rewind').setAttribute('aria-expanded', 'false'); }
+let lastTick = 0;
+function startReplay(s) {
+  closeSessions(); view = R.play(s, K); S.pick = null; S.shown = ''; sortedAt = 0; order = []; lastTick = Date.now(); $('bar').hidden = false; document.body.classList.add('replaying');
+  const span = Math.max(1, s.to - s.from); $('marks').replaceChildren(...s.trades.map((t) => { const i = el('i', t.sold ? (t.pnl > 0 ? 'win' : 'lose') : 'buy'); i.style.left = `${100 * (t.t - s.from) / span}%`; i.title = `${hm(t.t)}, ${t.sold ? 'vente' : 'achat'} ${t.sym}`; return i; }));
+  scrollTo({top: 0}); paint();
+}
+function stopReplay() { view = live; S.pick = null; S.shown = ''; sortedAt = 0; order = []; $('bar').hidden = true; document.body.classList.remove('replaying'); paint(); }
+function paintBar() {
+  const v = view, span = Math.max(1, v.to - v.from), next = v.next(), r = $('seek'), over = v.now >= v.to; for (const b of $('speeds').children) b.setAttribute('aria-pressed', +b.dataset.x === v.speed);
+  $('play').setAttribute('aria-label', over ? 'Rejouer' : v.playing ? 'Pause' : 'Lecture'); $('playicon').setAttribute('d', over ? 'M12 5a7 7 0 1 1-6.6 4.7M12 1.5V8.5L8 5Z' : v.playing ? 'M8 5V19M16 5V19' : 'M8 5L18 12L8 19Z');
+  const at = String(Math.round(1000 * (v.now - v.from) / span)); if (r.value !== at) r.value = at; r.setAttribute('aria-valuetext', time(v.now)); r.style.setProperty('--at', `${at / 10}%`); put($('at'), `${time(v.now)} sur ${time(v.to)}`); $('next').disabled = next === null;
+}
+setInterval(() => { const now = Date.now(), ms = Math.min(1000, now - lastTick); lastTick = now; if (!view.replay || document.hidden || !view.playing) return; view.tick(ms); paint(); }, 100);
 
 // --- Départ ------------------------------------------------------------------------------------------------
 { let d = ''; for (let i = 0; i <= 60; i++) { const a = Math.PI / 2 - i / 60 * Math.PI * 3.6, r = 9.6 * (1 - i / 60 * 0.86); d += `${i ? 'L' : ''}${(18 + Math.cos(a) * r).toFixed(2)} ${(11.4 + Math.sin(a) * r).toFixed(2)}`; } $('logo').setAttribute('d', `M12 32.5C16 29.5 18 26 ${d}`); }
@@ -185,19 +219,24 @@ for (const [k, label] of Object.entries(KINDS)) { const b = el('button', '', lab
 $('who').addEventListener('change', (e) => { S.who = e.target.value; S.lines = LINES; paint(); }); $('more').addEventListener('click', () => { S.lines += 25; paint(); });
 $('reset').addEventListener('click', (e) => {
   const b = e.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; put(b, 'Tout effacer ? Touche encore'); setTimeout(() => { b.dataset.sure = ''; put(b, 'Recommencer à 1 000 $'); }, 4000); return; }
-  b.dataset.sure = ''; put(b, 'Recommencer à 1 000 $'); if (!S.leader) return; S.state = F.fresh(Date.now()); past.wait = []; ask('readwrite', (s) => s.clear()); S.shown = ''; save(true); paint();
+  b.dataset.sure = ''; put(b, 'Recommencer à 1 000 $'); if (!S.leader) return; S.state = F.fresh(Date.now()); past.wait = []; ask('readwrite', (s) => s.clear()).then(snap); S.shown = ''; save(true); paint();
 });
 const scene = window.Scene.mount($('scene'), model, {clear: () => { const top = $('stage').getBoundingClientRect().top; return Math.max(...['money', 'stats'].map((x) => $(x).getBoundingClientRect().bottom - top)); }, onPick: show, onRead: readScene});
+$('rewind').addEventListener('click', () => { if ($('sessions').hidden) openSessions(); else closeSessions(); }); $('sclose').addEventListener('click', closeSessions); $('back').addEventListener('click', stopReplay);
+for (const x of SPEEDS) { const b = el('button', '', `x${x}`); b.dataset.x = x; b.setAttribute('aria-label', `Vitesse ${x}`); b.addEventListener('click', () => { if (view.replay) { view.speed = x; if (view.now < view.to) view.playing = true; paint(); } }); $('speeds').append(b); }
+$('play').addEventListener('click', () => { if (!view.replay) return; if (view.now >= view.to) { view.seek(view.from); view.playing = true; } else view.playing = !view.playing; paint(); });
+$('seek').addEventListener('input', (e) => { if (!view.replay) return; view.seek(view.from + e.target.value / 1000 * (view.to - view.from)); paint(); });
+$('next').addEventListener('click', () => { const t = view.replay ? view.next() : null; if (t !== null) { view.seek(t); paint(); } });
 for (const x of ['money', 'stats']) new ResizeObserver(() => scene.fit()).observe($(x));  // un texte qui passe sur deux lignes repousse les jetons
 D.keep = () => ['rule', 'luck'].flatMap((w) => [...S.state.accounts[w].open.map((p) => p.token.address), ...S.state.accounts[w].orders.map((o) => o.mint)]);
 let soon = 0;  // un échange : décider et afficher dans le tiers de seconde
-D.onFound = (c) => { c.isNew = true; }; D.onChange = () => { soon ||= setTimeout(async () => { soon = 0; await beat(0); if (!document.hidden) paint(); }, Math.max(0, 330 - (Date.now() - last))); };
+D.onFound = (c) => { c.isNew = true; }; D.onChange = () => { soon ||= setTimeout(async () => { soon = 0; await beat(0); if (!document.hidden && !view.replay) paint(); }, Math.max(0, 330 - (Date.now() - last))); };
 const recall = () => { for (const w of ['rule', 'luck']) for (const p of S.state.accounts[w].open) D.meet(p.token.address, p.pool, {sym: p.token.symbol, img: p.token.imageUrl ?? '', born: p.t - HOUR, dec: p.dec ?? 6, isNew: false}); };
 addEventListener('pagehide', () => save(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) save(true); else paint(); });
 /** Un seul onglet à la fois décide : les autres regardent. */
-const lead = async () => { past.db = await openPast(); const lot = await lastLot(); S.state = load(); S.state.id = Math.max(S.state.id, lot?.last ?? 0); S.leader = true; S.shown = ''; recall(); prune(); setInterval(prune, HOUR); return new Promise(() => {}); };
+const lead = async () => { past.db = await openPast(); const lot = await lastLot(); S.state = load(); S.state.id = Math.max(S.state.id, lot?.last ?? 0); S.leader = true; S.shown = ''; recall(); prune(); snap(); setInterval(() => { prune(); snap(); }, HOUR); return new Promise(() => {}); };
 if (navigator.locks) navigator.locks.request(KEY, lead); else lead();
 setInterval(() => { if (!S.leader) { S.state = load(); S.shown = ''; } }, 4000);
-if (location.hash === '#essai') window.essai = {S, K, F, D, C, model, scene, past, paint, beat, load, save, picked, ask, lastLot, flush};
-recall(); D.start(); setInterval(beat, 1000); setInterval(() => { if (!document.hidden) paint(); }, 500); paint();
+if (location.hash === '#essai') window.essai = {S, K, F, D, C, R, model, scene, past, view: () => view, snap, allLots, paint, beat, load, save, picked, ask, lastLot, flush};
+recall(); D.start(); setInterval(beat, 1000); setInterval(() => { if (!document.hidden && !view.replay) paint(); }, 500); paint();
 })();

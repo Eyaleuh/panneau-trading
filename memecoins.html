@@ -24,7 +24,12 @@ header{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;padding:14px
 .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:25px;letter-spacing:-.02em}.brand svg{width:32px}
 .badge{font:500 13px var(--mono);border:1.6px solid var(--blue);color:var(--blue);border-radius:6px;padding:4px 9px}
 nav{display:flex;gap:4px;background:#dfe3e1;border-radius:12px;padding:4px}nav a{display:grid;place-items:center;min-height:44px;padding:0 14px;border-radius:9px;color:var(--dim);text-decoration:none;font-weight:500}nav a[aria-current]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(20,33,27,.18)}
-#status{margin-left:auto;display:flex;align-items:center;gap:8px}#status i{width:9px;height:9px;border-radius:50%;background:#a5b1ab;flex:none}#status.on i{background:var(--gain)}#status.off i{background:var(--loss)}#status.off{color:var(--losstxt);font-weight:500}#clock{margin-left:10px;white-space:nowrap;flex:none}
+#status{margin-left:auto;display:flex;align-items:center;gap:8px}#status i{width:9px;height:9px;border-radius:50%;background:#a5b1ab;flex:none}#status.on i{background:var(--gain)}#status.off i{background:var(--loss)}#status.off{color:var(--losstxt);font-weight:500}#clock{margin-left:10px;white-space:nowrap;flex:none}#status.again i{background:var(--blue)}#status.again{color:#1f55c4;font-weight:500}
+#rewind{min-height:44px;padding:0 16px;border-radius:12px;background:var(--card);font-weight:500;box-shadow:0 1px 3px rgba(20,33,27,.18)}#rewind:hover{background:#fff}#rewind[aria-expanded=true]{background:var(--ink);color:#fff}.badge.again{display:none;background:var(--blue);color:#fff}.replaying .badge.again{display:inline}.replaying #stage{outline:3px solid var(--blue);outline-offset:-3px}.replaying #reset{display:none}
+#sessions{max-width:1520px;margin:0 auto 14px;width:calc(100% - 40px)}#sessions .dim{font-size:14px;max-width:80ch}#sclose{min-height:44px;min-width:44px;padding:0 10px;margin:-10px -8px;font-weight:500;border-radius:10px;color:var(--dim)}#slist{margin-top:8px;max-height:392px;overflow-y:auto}#slist button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:56px;padding:8px 10px;border-top:1px solid var(--line)}#slist button:hover{background:#eef3ee}#slist b{display:block;font-weight:700}#slist small{font-size:13.5px;color:var(--dim)}#slist .m{font-size:15px;white-space:nowrap}
+#bar{position:sticky;top:8px;z-index:6;max-width:1520px;width:calc(100% - 40px);margin:0 auto 14px;background:var(--ink);color:#fff;border-radius:16px;padding:7px 10px;display:flex;align-items:center;gap:6px 12px;box-shadow:0 12px 26px -12px rgba(10,30,20,.75)}#bar button{min-height:44px;min-width:44px;padding:0 12px;border-radius:10px;font-weight:500;display:grid;place-items:center;white-space:nowrap}#bar button:hover{background:rgba(255,255,255,.12)}#bar [aria-pressed=true],#bar [aria-pressed=true]:hover{background:#fff;color:var(--ink)}#bar button:disabled{opacity:.4;cursor:default;background:none}#bar #back{background:var(--blue)}#bar .s{display:none}#play svg{width:24px}#speeds{display:flex;gap:2px}
+.time{position:relative;flex:1;height:44px}#seek{position:relative;z-index:1;width:100%;height:44px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}#seek::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,#7fabff var(--at,0%),rgba(255,255,255,.28) var(--at,0%))}#seek::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(to right,#7fabff var(--at,0%),rgba(255,255,255,.28) var(--at,0%))}#seek::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;margin-top:-6px;border:0;box-shadow:0 1px 4px rgba(0,0,0,.5)}#seek::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:0}
+#marks{position:absolute;left:9px;right:9px;top:0;height:44px;pointer-events:none}#marks i{position:absolute;top:2px;width:3px;height:13px;border-radius:2px;margin-left:-1.5px;background:#9cc2ff}#marks .win{background:#3ddc8c}#marks .lose{background:#ff8177}#at{font:500 13px var(--mono);white-space:nowrap}
 main{display:grid;grid-template-columns:316px minmax(0,1fr) 340px;gap:14px;padding:0 20px 28px;max-width:1560px;margin:auto}.col{display:flex;flex-direction:column;gap:14px}.grow{flex:1}.know,#alarm,.low,.wide{grid-column:1/-1}.low{display:grid;grid-template-columns:316px minmax(0,1fr) 392px;gap:14px}.wide{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px}
 #stage{container-type:inline-size;position:relative;min-height:730px;border-radius:28px;overflow:hidden;box-shadow:0 10px 30px -18px rgba(16,60,70,.6)}#stage canvas{position:absolute;inset:0;width:100%;height:100%}
 #money{position:absolute;left:26px;top:20px;max-width:calc(100% - 176px);pointer-events:none}#money strong{display:block;font-size:min(92px,calc((100cqw - 186px) / var(--len,10) * 1.85));line-height:1;font-weight:800;letter-spacing:-.012em;white-space:nowrap}#gain{font-size:15px;margin-top:2px}#luck{font-size:14px;color:#33505a}
@@ -56,7 +61,7 @@ main{display:grid;grid-template-columns:316px minmax(0,1fr) 340px;gap:14px;paddi
 .sub{grid-column:3;display:grid;gap:7px;margin-top:9px}.sub span{display:grid;grid-template-columns:150px 74px minmax(0,1fr);gap:0 10px;font-size:13.5px}.sub em{font-style:normal;color:var(--dim)}#more,#reset{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid #c8d0cb;font-weight:500;margin-top:12px}#reset:hover{border-color:var(--loss);color:var(--losstxt)}
 .notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 30px;margin-top:10px;color:var(--dim)}.know b{color:var(--ink)}svg{display:block;width:100%;overflow:visible}svg text{font:500 12.5px var(--mono);fill:var(--dim)}
 @media(max-width:1240px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#stage{grid-column:1/-1;order:-1}#alarm{order:-2}.low,.wide{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:760px){.notes{grid-template-columns:minmax(0,1fr)}main{grid-template-columns:minmax(0,1fr);padding:0 12px 20px}header{padding:12px 14px}#status{margin-left:0;flex-basis:100%}#clock{margin-left:auto}.col,.low,.wide{display:contents}#stage{order:-9;min-height:610px}#alarm{order:-10}.follow{order:-7;scroll-margin-top:10px}.journal{order:-6}.know{order:9}.minis{gap:14px}.minis .n{flex-wrap:wrap;gap:0 8px}.follow strong{font-size:36px}
+@media(max-width:760px){#sessions,#bar{width:calc(100% - 24px)}#bar{flex-wrap:wrap;gap:2px 2px;padding:4px 8px 7px;top:6px}.time{flex:1 1 170px;order:-2}#at{order:-1;padding-left:6px}#bar button{padding:0 9px}#back{margin-left:auto}#bar .s{display:inline}#bar .l,#rewind span{display:none}.notes{grid-template-columns:minmax(0,1fr)}main{grid-template-columns:minmax(0,1fr);padding:0 12px 20px}header{padding:12px 14px}#status{margin-left:0;flex-basis:100%}#clock{margin-left:auto}.col,.low,.wide{display:contents}#stage{order:-9;min-height:610px}#alarm{order:-10}.follow{order:-7;scroll-margin-top:10px}.journal{order:-6}.know{order:9}.minis{gap:14px}.minis .n{flex-wrap:wrap;gap:0 8px}.follow strong{font-size:36px}
 #money{position:relative;left:0;top:0;max-width:none;padding:14px 18px 0}#money strong{font-size:min(72px,calc((100cqw - 36px) / var(--len,10) * 1.85))}#stats{position:relative;right:0;top:0;padding:10px 18px 0;display:flex;justify-content:space-between;text-align:left}#stats b{font-size:18px}#stats span{font-size:12.5px}
 .log button{grid-template-columns:70px 66px minmax(0,1fr)}.log button>p{grid-column:1/-1;margin-top:5px}.sub{grid-column:1/-1}.sub span{grid-template-columns:minmax(0,1fr) auto}.sub em{grid-column:1/-1}.tools select{margin-left:0;max-width:none;flex:1}}
 @media(prefers-reduced-motion:reduce){.stamp.new{animation:none}}
@@ -65,10 +70,18 @@ main{display:grid;grid-template-columns:316px minmax(0,1fr) 340px;gap:14px;paddi
 <body>
 <header>
   <h1 class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><path id="logo" fill="none" stroke="#123527" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Fougue</h1>
-  <span class="badge" title="Argent fictif, vrais prix">SIMULATION</span>
+  <span class="badge" title="Argent fictif, vrais prix">SIMULATION</span><span class="badge again">REPLAY</span>
   <nav aria-label="Pages"><a href="./">Trading</a><a href="memecoins.html" aria-current="page">Memecoins neufs</a></nav>
+  <button id="rewind" aria-expanded="false" aria-controls="sessions">Revoir<span> une session</span></button>
   <p id="status" role="status"><i></i><span id="state">Connexion…</span><span class="m dim" id="clock"></span></p>
 </header>
+<section class="card" id="sessions" aria-label="Revoir une session" hidden><div class="top"><h2>Revoir une session</h2><button id="sclose">Fermer</button></div><p class="dim">Choisis une session : tout l'écran la rejoue, comme si tu y étais. Pendant ce temps, Fougue continue en direct. Les sessions sont gardées 48 heures, dans ce navigateur.</p><ul id="slist"></ul></section>
+<section id="bar" aria-label="Commandes du replay" hidden>
+  <button id="play" aria-label="Pause"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="playicon" d="M8 5V19M16 5V19"/></svg></button>
+  <div id="speeds" role="group" aria-label="Vitesse"></div>
+  <div class="time"><div id="marks"></div><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Moment de la session"></div>
+  <span id="at"></span><button id="next" aria-label="Trade suivant"><span class="l">Trade suivant</span><span class="s">Suivant</span></button><button id="back" aria-label="Retour au direct"><span class="l">Retour au direct</span><span class="s">Direct</span></button>
+</section>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="encre"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter></svg>
 <main>
 <p id="alarm" role="alert" hidden></p>
@@ -77,7 +90,7 @@ main{display:grid;grid-template-columns:316px minmax(0,1fr) 340px;gap:14px;paddi
   <section class="card grow"><div class="top"><h2>Filtres de sécurité</h2><span class="m" id="fname"></span></div><ul class="filters" id="filters"></ul></section>
 </div>
 <section id="stage" aria-label="Solde et positions"><canvas id="scene" role="img" aria-label="Fougue, la créature : chaque bras tient une position ouverte ou vise un memecoin en cours d'analyse. Derrière elle, la courbe du solde."></canvas>
-  <div id="money"><p>Solde fictif</p><strong id="balance">1 000,00 $</strong><p class="m" id="gain"></p><p id="luck"></p></div>
+  <div id="money"><p id="when">Solde fictif</p><strong id="balance">1 000,00 $</strong><p class="m" id="gain"></p><p id="luck"></p></div>
   <div id="stats"><p><b id="won">0 sur 0</b><span>trades gagnés</span></p><p><b id="rate">—</b><span>de réussite</span></p><p><b id="slots">0 sur 5</b><span>positions ouvertes</span></p></div>
   <p id="mood"></p><span id="read" hidden></span>
 </section>
@@ -105,16 +118,17 @@ main{display:grid;grid-template-columns:316px minmax(0,1fr) 340px;gap:14px;paddi
   <p><b>Le score n'est pas prouvé.</b> Cinq signaux donnent une note sur 100. À partir de 65, et si les six filtres passent, Fougue mise 20 $. Au même moment, un témoin achète un autre memecoin au hasard. Si le score ne fait pas mieux que lui, il ne vaut rien.</p>
   <p><b>La caisse,</b> c'est l'argent déposé pour que le memecoin puisse s'échanger. Si elle n'est pas verrouillée, quelqu'un peut la vider d'un coup.</p>
   <p><b>Quand elle vend.</b> À −25 %, c'est le stop. Dès +30 %, le stop suit le prix, 20 % sous le plus haut. Elle vend aussi si la caisse se vide, ou si le score reste sous 30 pendant 5 minutes.</p>
-  <p><b>Page fermée,</b> elle n'achète plus. À la réouverture, elle rejoue les minutes manquées et applique les stops. Tout est gardé dans ce navigateur, sur cet appareil.</p>
+  <p><b>Page fermée,</b> elle n'achète plus. À la réouverture, elle rejoue les minutes manquées et applique les stops. Tout est gardé dans ce navigateur, sur cet appareil. « Revoir une session » rejoue les 48 dernières heures.</p>
   </div>
   <button id="reset">Recommencer à 1 000 $</button>
 </section>
 </main>
 <script src="fougue-config.js?v=b3770c7d"></script>
-<script src="fougue.js?v=fcd2ce1c"></script>
+<script src="fougue.js?v=4f9fce30"></script>
 <script src="fougue-direct.js?v=18d6d1d3"></script>
 <script src="fougue-cartes.js?v=90479695"></script>
 <script src="fougue-scene.js?v=73e58915"></script>
-<script src="fougue-page.js?v=6dd17b96"></script>
+<script src="fougue-replay.js?v=d49334a1"></script>
+<script src="fougue-page.js?v=b61de11f"></script>
 </body>
 </html>
