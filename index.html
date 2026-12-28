@@ -56,6 +56,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:max(1
 .tab[aria-pressed=true],.tab[aria-pressed=true]:hover{background:var(--blue);color:#fff}
 .tab[aria-pressed=true] *{color:#fff}
 #watchbar h2{padding:8px 24px 2px;font-size:13px;font-weight:500;color:var(--dim)}
+#coins{grid-template-columns:repeat(5,minmax(0,1fr))}
 #watch{grid-template-columns:repeat(6,minmax(0,1fr))}
 #watch .tab{gap:0 14px;padding:4px 24px 10px;line-height:1.35}
 #watch .tab small{display:none}
@@ -128,9 +129,9 @@ footer>section:first-child{border-right:1px solid var(--line)}
 #log .none{display:block;border:0}
 p+#know{margin-top:20px}
 #next{font-size:34px;line-height:1.2;margin:6px 0}
-@media(max-width:1100px){#watch canvas{display:none}}
+@media(max-width:1100px){#watch canvas,#coins canvas{display:none}}
 @media(max-width:900px){main,footer{grid-template-columns:minmax(0,1fr)}#market,footer>section:first-child{border-right:0}#account,footer>section+section{border-top:1px solid var(--line)}#chartbox{min-height:320px}#rules{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:640px){.pad,header,#head{padding-left:16px;padding-right:16px}#flowhead{padding:12px 16px 0}#status{margin-left:0}.tab{display:block;padding:12px 10px}.tab>*{display:block}#coins canvas,#coins small{display:none}#coins .n{font-size:18px}#watchbar h2{padding:8px 16px 0}#watch{display:flex;overflow-x:auto;scrollbar-width:none}#watch .tab{flex:0 0 104px;padding:4px 10px 10px}#watch .tab:first-child{padding-left:16px}#frames{width:100%}#frames button{flex:1;padding:0}#tip{left:16px}
+@media(max-width:640px){.pad,header,#head{padding-left:16px;padding-right:16px}#flowhead{padding:12px 16px 0}#status{margin-left:0}.tab{display:block;padding:12px 10px}.tab>*{display:block}#coins canvas,#coins small{display:none}#coins .n{font-size:18px}#coins{grid-template-columns:repeat(6,minmax(0,1fr))}#coins .tab{grid-column:span 2}#coins .tab:nth-child(3){border-right:0}#coins .tab:nth-child(n+4){grid-column:span 3;border-top:1px solid var(--line)}#watchbar h2{padding:8px 16px 0}#watch{display:flex;overflow-x:auto;scrollbar-width:none}#watch .tab{flex:0 0 104px;padding:4px 10px 10px}#watch .tab:first-child{padding-left:16px}#frames{width:100%}#frames button{flex:1;padding:0}#tip{left:16px}
 thead{display:none}tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line)}td{border:0;padding:2px 0;text-align:left}td:nth-child(even){text-align:right}td[data-l]::before{content:attr(data-l) " ";color:var(--dim);font-size:13px}
 #log li{grid-template-columns:64px minmax(0,1fr)}#log .n{grid-column:2}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -139,7 +140,7 @@ thead{display:none}tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:
 <body>
 <header>
   <h1>Trading en direct</h1>
-  <nav class="pages" aria-label="Pages"><a href="./" aria-current="page">BTC, ETH, SOL</a><a href="memecoins.html">Memecoins</a></nav>
+  <nav class="pages" aria-label="Pages"><a href="./" aria-current="page">Trading</a><a href="memecoins.html">Memecoins neufs</a></nav>
   <p id="status" role="status"><span id="dot"></span><span id="state">Connexion à Binance…</span></p>
   <p class="n" id="clock"></p>
 </header>
@@ -231,7 +232,7 @@ thead{display:none}tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:
   </section>
   <section class="pad">
     <h2 id="know">À savoir</h2>
-    <p class="dim">Vrais prix de Binance, et de Coinbase pour GEODNET. Argent fictif, enregistré dans ce navigateur seulement. Frais et glissement comptés : 0,20 % à chaque achat et à chaque vente. Ces résultats ne promettent aucun gain réel.</p>
+    <p class="dim">Vrais prix de Binance, et de Coinbase pour GEODNET. Argent fictif, enregistré dans ce navigateur seulement. Frais et glissement comptés : 0,20 % à chaque achat et à chaque vente, un peu plus pour SHIB. Ces résultats ne promettent aucun gain réel.</p>
   </section>
 </footer>
 
@@ -243,6 +244,7 @@ const FEE = 0.001, SLIP = 0.001, RISK = 0.005, MAX_OPEN = 3, DAY_LOSS = 0.02, MI
 const NET = (1 - SLIP) * (1 - FEE), MIN = 60e3, HOUR = 3600e3, DAY = 24 * HOUR;
 const COINS = {
   BTC: {name: 'Bitcoin', step: 1e5}, ETH: {name: 'Ethereum', step: 1e4}, SOL: {name: 'Solana', step: 1e3},
+  DOGE: {name: 'Dogecoin', step: 1}, SHIB: {name: 'Shiba Inu', step: 1, tick: 1e-8},  // memecoins connus. `tick` : plus petit écart entre deux prix, quand il pèse lourd
   // Surveillées, jamais achetées. `move` : alerte si le prix bouge d'autant de % en 24 h, comme dans veille/cryptos.toml.
   COW: {name: 'CoW Protocol', watch: true, move: 15, text: 'Échanges protégés contre les robots. Valait 2,2 ans de ses revenus le 27 décembre 2026.', risk: 'Le risque : son plan de rachats de jetons plus gros n’était pas encore adopté.'},
   JUP: {name: 'Jupiter', watch: true, move: 15, text: 'Grande plateforme d’échange de Solana. Valait 9 ans de ses revenus le 27 décembre 2026.', risk: 'Le risque : la moitié des jetons ne circulait pas encore.'},
@@ -256,6 +258,11 @@ const FRAMES = {'1m': ['1 min', MIN], '5m': ['5 min', 5 * MIN], '1h': ['1 h', HO
 const REST = 'https://data-api.binance.vision/api/v3/', STREAM = 'wss://data-stream.binance.vision/stream?streams=';
 const COINBASE = 'https://api.exchange.coinbase.com/products/', COINBASE_STREAM = 'wss://ws-feed.exchange.coinbase.com';
 
+/** Comme backtest/costs.py : quand un demi-cran pèse plus que le glissement prévu, on paie plus cher et on vend moins cher. */
+const slip = (coin, price) => COINS[coin].tick ? Math.max(SLIP, COINS[coin].tick / price / 2 + 0.0002) : SLIP;
+const paidAt = (coin, price) => { const s = slip(coin, price); return s === SLIP ? price : price * (1 + s) / (1 + SLIP); };
+const gotAt = (coin, price) => { const s = slip(coin, price); return s === SLIP ? price : price * (1 - s) / (1 - SLIP); };
+
 /** Quantité telle qu'un stop touché coûte `RISK` x capital, frais et glissement compris. Jamais plus que l'argent disponible. */
 const size = (equity, cash, price, stop) => {
   const buy = price * (1 + SLIP) * (1 + FEE), loss = buy - stop * NET;
@@ -264,7 +271,7 @@ const size = (equity, cash, price, stop) => {
 
 // --- Règles automatiques : les 4 de strategies/, et une démonstration rapide ---------------
 const RULES = [
-  {id: 'demo', name: 'Démonstration rapide', text: 'Achète quand une minute finit au-dessus des 5 précédentes, revend après 5 minutes. Perd presque toujours, à cause des frais.', frame: '1m', coins: ['BTC', 'ETH', 'SOL'], high: true, look: 5, stop: 0.03, max: 5 * MIN, scale: 0.002},
+  {id: 'demo', name: 'Démonstration rapide', text: 'Achète quand une minute finit au-dessus des 5 précédentes, revend après 5 minutes. Perd presque toujours, à cause des frais.', frame: '1m', coins: ['BTC', 'ETH', 'SOL', 'DOGE', 'SHIB'], high: true, look: 5, stop: 0.03, max: 5 * MIN, scale: 0.002},
   {id: 'plus_haut_7j', name: 'Plus haut de 7 jours', text: 'BTC. Achète au-dessus du plus haut de la semaine, revend après 3 jours.', frame: '1h', coins: ['BTC'], high: true, look: 168, atr: 2, max: 72 * HOUR, scale: 0.08},
   {id: 'plus_haut_30j', name: 'Plus haut de 30 jours', text: 'BTC. Achète au-dessus du plus haut du mois, revend après 7 jours.', frame: '1h', coins: ['BTC'], high: true, look: 720, atr: 2, max: 168 * HOUR, scale: 0.2},
   {id: 'hausse_7j', name: 'Hausse de 10 % en 7 jours', text: 'BTC. Achète après une forte hausse, revend après 3 jours.', frame: '1h', coins: ['BTC'], level: 0.10, look: 168, atr: 6, max: 72 * HOUR},
@@ -311,7 +318,7 @@ let shift = 0, live = false, last = 0;
 const now = () => Date.now() + shift;
 const market = Object.fromEntries(Object.keys(COINS).map((c) => [c, {candles: {}, flow: []}]));
 const priceOf = (t) => market[t.coin].price ?? t.buy;
-const worth = (t, price = priceOf(t)) => t.qty * price * NET;  // ce qu'on toucherait en vendant maintenant, frais compris
+const worth = (t, price = priceOf(t)) => t.qty * gotAt(t.coin, price) * NET;  // ce qu'on toucherait en vendant maintenant, frais compris
 const capital = () => S.open.reduce((sum, t) => sum + worth(t), S.cash);
 
 const say = (text, result) => { S.log.unshift({t: now(), text, result}); S.log.length = Math.min(S.log.length, 80); dirty.log = true; save(); };
@@ -335,8 +342,8 @@ function refusal(coin) {
   if (S.open.length >= MAX_OPEN) return 'Déjà 3 trades ouverts : vends-en un d’abord.';
 }
 function plan(coin, dist) {
-  const price = market[coin].price, fill = price * (1 + SLIP), stop = fill - dist, step = COINS[coin].step;
-  const qty = Math.floor(size(capital(), S.cash, price, stop) * step) / step;
+  const price = market[coin].price, paid = paidAt(coin, price), fill = paid * (1 + SLIP), stop = fill - dist, step = COINS[coin].step;
+  const qty = Math.floor(size(capital(), S.cash, paid, gotAt(coin, stop)) * step) / step;
   return {price, fill, stop, qty, paid: qty * fill * (1 + FEE)};
 }
 function buy(coin, dist, rule) {
@@ -353,7 +360,7 @@ function sell(t, price, why, at) {
   S.cash += got;
   S.open = S.open.filter((x) => x !== t);
   dirty.open = true;
-  say(`Vente ${t.coin} à ${money(price * (1 - SLIP))}, ${why}${at ? ', pendant que la page était fermée' : ''}`, got - t.paid);
+  say(`Vente ${t.coin} à ${money(gotAt(t.coin, price) * (1 - SLIP))}, ${why}${at ? ', pendant que la page était fermée' : ''}`, got - t.paid);
 }
 /** À chaque échange reçu : stops et durées maximales. */
 function guard(coin) {
@@ -402,10 +409,16 @@ async function load(coin, frame, startTime) {
   if (!r.ok) throw new Error('historique ' + r.status);
   return (await r.json()).map((k) => ({t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[7]}));
 }
+/** Le flux n'envoie rien tant que personne n'échange : on part du dernier prix connu. */
+async function known(c) {
+  const d = await (await fetch(`${REST}ticker/24hr?type=MINI&symbol=${c}USDT`)).json(), m = market[c];
+  if (+d.lastPrice > 0) { Object.assign(m, {day: +d.openPrice, high: +d.highPrice, low: +d.lowPrice, volume: +d.quoteVolume}); m.price ??= +d.lastPrice; dirty.price = true; }
+}
 async function history() {
   const [first, ...rest] = [...TRADED].sort((a, b) => (b === S.coin) - (a === S.coin));
   const get = async (coin, frame) => { market[coin].candles[frame] = await load(coin, frame); dirty.chart = true; };
   await get(first, S.frame);
+  await Promise.all(TRADED.map((c) => known(c).catch(() => {})));  // sans lui, le premier échange donnera le prix
   await Promise.all(TRADED.map(async (coin) => {
     const q = new URLSearchParams({symbol: coin + 'USDT', startTime: Math.floor(now() - MIN), limit: 1000}), r = await fetch(REST + 'aggTrades?' + q);
     if (r.ok) { const old = (await r.json()).map((d) => ({t: d.T, usd: d.p * d.q, buy: !d.m})), from = market[coin].flow[0]?.t ?? Infinity; market[coin].flow.unshift(...old.filter((f) => f.t < from)); }
@@ -416,10 +429,7 @@ async function history() {
 async function follow(coins) {
   await Promise.all(coins.map(async (c) => {
     try {
-      if (!COINS[c].coinbase) {  // le flux n'envoie rien tant que personne n'échange : on part du dernier prix connu
-        const d = await (await fetch(`${REST}ticker/24hr?type=MINI&symbol=${c}USDT`)).json(), m = market[c];
-        if (+d.lastPrice > 0) { Object.assign(m, {day: +d.openPrice, high: +d.highPrice, low: +d.lowPrice, volume: +d.quoteVolume}); m.price ??= +d.lastPrice; dirty.price = true; }
-      }
+      if (!COINS[c].coinbase) await known(c);
       const fresh = {};
       for (const f of new Set([...(c === S.coin ? [S.frame] : []), '1d', '5m'])) { fresh[f] = await load(c, f); market[c].candles[f] = fresh[f]; dirty.chart = true; }
       market[c].candles = {...fresh, ...(c === S.coin && !fresh[S.frame] ? {[S.frame]: await load(c, S.frame)} : {})};
@@ -507,8 +517,8 @@ const flowing = () => (COINS[S.coin].coinbase ? !!side && !!market[S.coin].price
 const $ = (id) => document.getElementById(id);
 const nf = (d) => new Intl.NumberFormat('fr-FR', {minimumFractionDigits: d, maximumFractionDigits: d});
 const N0 = nf(0), N1 = nf(1), N2 = nf(2);
-const F = [0, 1, 2, 3, 4, 5, 6, 7].map(nf);
-const money = (x) => F[Math.abs(x) >= 1 || !x ? 2 : Math.abs(x) >= 0.1 ? 4 : 5].format(x);  // une crypto à 0,04 a besoin de plus de chiffres
+const F = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(nf);
+const money = (x) => F[Math.abs(x) >= 1 || !x ? 2 : Math.abs(x) >= 0.1 ? 4 : Math.abs(x) >= 0.001 ? 5 : 8].format(x);  // une crypto à 0,04 a besoin de plus de chiffres
 const millions = (x) => `${(x >= 1e7 ? N0 : N1).format(x / 1e6)} million${x >= 2e6 ? 's' : ''}`;
 const signed = (x, f = N2) => (x > 0 ? '+' : x < 0 ? '−' : '') + f.format(Math.abs(x));
 const tone = (x) => (x > 0 ? 'up' : x < 0 ? 'down' : 'dim');
@@ -539,7 +549,7 @@ for (const r of RULES) {
 const GAUGES = {move: 'Mouvement en 24 h', volume: `Échanges 24 h (alerte : ${VOLUME} fois)`, high: 'Plus haut de 90 jours', low: 'Plus bas de 90 jours'};
 for (const [k, label] of Object.entries(GAUGES)) $('gauges').append(make('div', {className: 'limit', id: 'gauge-' + k}, make('span', {className: 'dim', textContent: label}), make('span', {className: 'n', textContent: '—'}), make('span', {className: 'bar'}, make('i'))));
 const stopPct = () => +document.querySelector('[name=stop]:checked').value / 100;
-const distance = () => market[S.coin].price * (1 + SLIP) * stopPct();
+const distance = () => paidAt(S.coin, market[S.coin].price) * (1 + SLIP) * stopPct();
 $('buy').onclick = () => { const no = buy(S.coin, distance()); $('why').hidden = !no; put($('why'), no || ''); };
 document.querySelectorAll('[name=stop]').forEach((e) => { e.onchange = () => { dirty.price = true; }; });
 $('panic').onclick = () => { for (const r of RULES) S.on[r.id] = false; for (const t of [...S.open]) sell(t, priceOf(t), 'tout vendre'); say('Tout est vendu, les règles sont éteintes'); };
@@ -575,7 +585,7 @@ function drawChart() {
   const [g, w, h] = pen($('chart')), m = market[S.coin], a = m.candles[S.frame];
   if (w < 50) return;
   if (!a?.length) { g.font = `14px ${css('--ui')}`; g.fillStyle = C.dim; g.fillText('Chargement des bougies…', 24, 40); return; }
-  const axis = 78, foot = 26, W = w - axis, H = h - foot, step = W < 500 ? 7 : 9, n = Math.min(a.length, Math.floor((W - 24) / step)), seen = a.slice(-n);
+  const axis = m.price < 0.001 ? 108 : 78, foot = 26, W = w - axis, H = h - foot, step = W < 500 ? 7 : 9, n = Math.min(a.length, Math.floor((W - 24) / step)), seen = a.slice(-n);
   const mine = S.open.filter((t) => t.coin === S.coin);
   let lo = Math.min(...seen.map((c) => c.l)), hi = Math.max(...seen.map((c) => c.h));
   const least = lo - (hi - lo) * 0.35, most = hi + (hi - lo) * 0.35;  // un stop lointain n'écrase pas les bougies
@@ -585,7 +595,7 @@ function drawChart() {
   g.font = `13px ${css('--ui')}`; g.textBaseline = 'middle'; g.lineWidth = 1;
   const marks = [...mine.flatMap((t) => [t.stop, t.buy]), m.price].filter((v) => v > lo && v < hi).map(y), wide = mine.length ? 34 : 20;
   const raw = (hi - lo) / 5, mag = 10 ** Math.floor(Math.log10(raw)), tick = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((k) => k >= raw);
-  const places = F.findIndex((_, d) => Math.abs(tick * 10 ** d - Math.round(tick * 10 ** d)) < 1e-6);
+  const places = F.findIndex((_, d) => tick * 10 ** d > 0.99 && Math.abs(tick * 10 ** d - Math.round(tick * 10 ** d)) < 1e-6);
   for (let v = Math.ceil(lo / tick) * tick; v < hi; v += tick) {
     g.strokeStyle = C.line; g.globalAlpha = 0.55; g.beginPath(); g.moveTo(24, Math.round(y(v)) + 0.5); g.lineTo(W, Math.round(y(v)) + 0.5); g.stroke(); g.globalAlpha = 1;
     if (marks.some((k) => Math.abs(k - y(v)) < wide)) continue;
@@ -719,7 +729,7 @@ function show() {
   const no = refusal(S.coin);
   $('buy').disabled = !!no;
   if (no) put($('preview'), no);
-  else { const p = plan(S.coin, distance()); put($('preview'), `Tu achètes pour ${N0.format(p.paid)} USDT. Si le prix touche ${money(p.stop)}, tout est revendu : tu perds ${N0.format(p.paid - worth({qty: p.qty}, p.stop))} USDT au plus, sauf chute brutale.`); }
+  else { const p = plan(S.coin, distance()); put($('preview'), `Tu achètes pour ${N0.format(p.paid)} USDT. Si le prix touche ${money(p.stop)}, tout est revendu : tu perds ${N0.format(p.paid - worth({coin: S.coin, qty: p.qty}, p.stop))} USDT au plus, sauf chute brutale.`); }
   $('panic').disabled = !S.open.length && !RULES.some((r) => S.on[r.id]);
   for (const t of S.open) {
     const tr = $('trade-' + t.id), p = priceOf(t), res = worth(t) - t.paid;
