@@ -1,12 +1,14 @@
 /* Le robot de panique : sa règle et ses comptes. Ni réseau ni horloge ici : mêmes prix, mêmes décisions, sur tous les appareils. Argent fictif.
-   La règle et les frais sont ceux de l'examen (reports/memecoins/rapide/panique.py), à ne pas changer : bot/test_panique.js les compare trade par trade. */
+   La règle et les frais sont ceux de l'examen (reports/memecoins/rapide/douce.py, règle dans recherche-2.md), à ne pas changer : bot/test_panique.js
+   les compare trade par trade. */
 (function (root) {
   'use strict';
   const MIN = 60000, HOUR = 60 * MIN;
   const RULE = Object.freeze({
-    drop: -0.10, crowd: -0.05, enough: 2, look: 60,   // achat : un memecoin perd 10 % en 60 minutes, et les autres (2 au moins) 5 % en moyenne
+    drop: -0.07, crowd: -0.035, enough: 2, look: 60,  // achat : un memecoin perd 7 % en 60 minutes, et les autres (2 au moins) 3,5 % en moyenne
+    fast: -0.01, five: 5,                              // et ça tombe encore : tous ensemble, 1 % de moins en moyenne qu'il y a 5 minutes
     hold: 60, stop: 0.15,                              // vente : après 60 minutes, ou 15 % sous le prix d'achat
-    fee: 0.0010, slip: 0.0032,                         // à chaque ordre : frais de Binance, et prix moins bon que prévu ; plus un demi-cran de prix
+    fee: 0.0010, slip: 0.0010,                         // à chaque ordre : frais de Binance, et prix moins bon que prévu (mesuré : 0,08 %) ; plus un demi-cran de prix
     start: 1000, part: 0.10, slots: 10, least: 10,     // la poche : 10 % par achat, 10 achats à la fois au plus, jamais moins de 10 $
     brake: 0.10, rest: 24,                             // coupe-circuit : 10 % de pertes en 24 heures, et plus aucun achat tant qu'elles ont moins de 24 heures
     opened: Date.UTC(2026, 11, 28, 12),                // le robot commence ici, sur tous les appareils
@@ -17,7 +19,7 @@
   const costOf = (coin, price) => RULE.fee + RULE.slip + RULE.ticks[coin] / price / 2;
 
   /** Une poche neuve, qui n'achète rien avant `from`. `cash` : argent de départ, plus les gains et pertes des trades terminés. */
-  const fresh = (from = RULE.opened) => ({ from, t: null, cash: RULE.start, past: {}, falls: {}, crowd: null, braked: false, wanted: [], open: [], trades: [] });
+  const fresh = (from = RULE.opened) => ({ from, t: null, cash: RULE.start, past: {}, falls: {}, crowd: null, fast: null, braked: false, wanted: [], open: [], trades: [] });
   const engaged = (s) => s.open.reduce((sum, p) => sum + p.stake, 0);
   const dueOf = (p) => p.t + RULE.hold * MIN;            // l'heure de revente prévue
   const stopOf = (p) => p.price * (1 - RULE.stop);
@@ -70,9 +72,12 @@
     const known = Object.keys(s.falls);
     s.braked = braked(s, t);
     s.crowd = known.length ? mean(Object.values(s.falls)) : null;
+    const lately = COINS.filter((coin) => s.past[coin].at(-1) && s.past[coin].at(-1 - RULE.five)).map((coin) => s.past[coin].at(-1) / s.past[coin].at(-1 - RULE.five) - 1);
+    s.fast = lately.length ? mean(lately) : null;
+    const falling = s.fast !== null && s.fast <= RULE.fast;
     for (const coin of known) {
       const others = known.filter((x) => x !== coin).map((x) => s.falls[x]);
-      if (!s.braked && t + MIN >= s.from && s.falls[coin] <= RULE.drop && others.length >= RULE.enough && mean(others) <= RULE.crowd && !s.open.some((p) => p.coin === coin)) s.wanted.push(coin);
+      if (falling && !s.braked && t + MIN >= s.from && s.falls[coin] <= RULE.drop && others.length >= RULE.enough && mean(others) <= RULE.crowd && !s.open.some((p) => p.coin === coin)) s.wanted.push(coin);
     }
     return s;
   }

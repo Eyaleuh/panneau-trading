@@ -31,13 +31,13 @@
       const k = small ? 0.62 : 1, bw = 176 * k, [above, below] = words.room(), top = Math.round(above) + (small ? 66 : 74), bottom = H - Math.round(below) - 44;   // le tracé prend la place que les textes laissent
       box = { W, H, small, k, left: 0, pen: W - bw - (small ? 44 : 118), top, bottom, bx: W - bw - (small ? 4 : 26), by: (top + bottom) / 2 - 70 * k };
       set(svg, { viewBox: `0 0 ${W} ${H}` });
-      set(clip, { x: 0, y: top - 40, width: box.pen + 1, height: bottom - top + 60 });
+      set(clip, { x: 0, y: top - 12, width: box.pen + 1, height: bottom - top + 32 });
       set(bot.root, { transform: `translate(${box.bx} ${box.by}) scale(${k})` });
       paint();
     }
     /** L'échelle s'ouvre si la chute dépasse le cadre, et ne bouge pas sinon : une petite baisse reste petite à l'œil. */
     function scale() {
-      const low = Math.min(-0.125, ...view.trace.map((x) => Math.min(...Object.values(x.falls), 0)), ...Object.values(view.falls)) * 1.04;
+      const low = Math.min(RULE.drop * 1.3, ...view.trace.map((x) => Math.min(...Object.values(x.falls), 0)), ...Object.values(view.falls)) * 1.04;
       const high = Math.max(0.03, Math.min(0.2, ...[Math.max(0.03, ...view.trace.map((x) => x.crowd ?? 0), view.crowd ?? 0) * 1.1]));
       const y = (v) => box.top + (high - Math.max(low, Math.min(high * 1.6, v))) / (high - low) * (box.bottom - box.top);
       const x = (t) => box.pen - (view.t - t) / SPAN * (box.pen - box.left);
@@ -64,7 +64,7 @@
       el(grid, 'text', { x: box.pen, y: box.bottom + 26, 'text-anchor': 'middle', class: 'now' }, words.now(view));
       el(grid, 'line', { x1: 0, x2: box.pen, y1: y(0), y2: y(0), class: 'zero' });
       el(limits, 'text', { x: 14, y: y(0) - 7 }, '0 %');
-      for (const [v, name, text] of [[RULE.crowd, 'crowd', ['panique : −5 %', ' en moyenne']], [RULE.drop, 'drop', ['achat : −10 %', ' pour l’un d’eux']]]) {
+      for (const [v, name, text] of [[RULE.crowd, 'crowd', [`panique : ${words.rate(RULE.crowd)}`, ' en moyenne']], [RULE.drop, 'drop', [`achat : ${words.rate(RULE.drop)}`, ' pour l’un d’eux']]]) {
         el(limits, 'line', { x1: 0, x2: box.pen, y1: y(v), y2: y(v), class: name });
         el(limits, 'text', { x: 14, y: y(v) - 7, class: name }, box.W < 350 ? text[0] : text.join(''));
       }

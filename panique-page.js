@@ -8,6 +8,7 @@
   const N = (d) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }), N2 = N(2), N1 = N(1);
   const usd = (x) => `${N2.format(x)} $`, sign = (x) => (x > 0 ? '+' : x < 0 ? '−' : ''), gain = (x) => sign(+x.toFixed(2)) + usd(Math.abs(x));
   const pct = (x, f = N2) => `${sign(+(100 * x).toFixed(f === N1 ? 1 : 2))}${f.format(Math.abs(100 * x))} %`, tone = (x) => (x >= 0.005 ? 'up' : x <= -0.005 ? 'down' : '');
+  const rate = (x) => `${sign(x)}${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(Math.abs(100 * x))} %`;                     // un seuil : −3,5 %
   const date = (o) => { const f = new Intl.DateTimeFormat('fr-FR', o); return (t) => f.format(t); };
   const hour = date({ hour: '2-digit', minute: '2-digit' }), short = date({ day: 'numeric', month: 'short' }), long = date({ day: 'numeric', month: 'long', year: 'numeric' }), dayOnly = date({ day: 'numeric', month: 'long' }), full = date({ hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`, left = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -23,14 +24,15 @@
     if (!live.s) return null;
     const t = live.s.t + MIN, bars = {}, price = {}, falls = {};
     for (const [coin, x] of Object.entries(live.now)) if (x.t === t) bars[coin] = x.bar;
-    const s = P.during(live.s, t, bars);
+    const s = P.during(live.s, t, bars), lately = [];
     for (const coin of live.expected) {
       const past = s.past[coin];
       price[coin] = bars[coin]?.[3] ?? past?.at(-1);
       if (past?.length > RULE.look && past[1]) falls[coin] = price[coin] / past[1] - 1;   // le prix d'il y a 60 minutes
+      if (past?.at(-RULE.five)) lately.push(price[coin] / past.at(-RULE.five) - 1);            // celui d'il y a 5 minutes
     }
     const known = Object.values(falls);
-    return { t: live.time(), s, falls, crowd: known.length ? P.mean(known) : null, price, trace: live.trace };
+    return { t: live.time(), s, falls, crowd: known.length ? P.mean(known) : null, fast: lately.length ? P.mean(lately) : null, price, trace: live.trace };
   }
 
   const BEFORE = 60 * MIN, LEAD = X.SHOW + HOUR;                         // le replay commence une heure avant le premier achat, avec trois heures déjà tracées
@@ -52,7 +54,7 @@
       if (t >= last) r.on = false;
       dirty = true;
     };
-    r.view = () => ({ t: r.t, s: r.s, falls: r.s.falls, crowd: r.s.crowd, price: r.price, trace: r.trace.filter((q) => q.t >= r.t - X.SHOW), jump: r.jump });
+    r.view = () => ({ t: r.t, s: r.s, falls: r.s.falls, crowd: r.s.crowd, fast: r.s.fast, price: r.price, trace: r.trace.filter((q) => q.t >= r.t - X.SHOW), jump: r.jump });
     r.go(last);
     r.marks = P.story(r.s);
     r.end = r.s.cash - RULE.start;
@@ -64,7 +66,7 @@
   // --- Le sismographe --------------------------------------------------------------------------------
 
   const robot = window.Robot.mount($('strip'), {
-    hour, title: (width) => (width < 350 ? 'Variation en 1 h, moyenne en gras' : 'Variation en une heure, la moyenne en gras'),
+    hour, rate, title: (width) => (width < 350 ? 'Variation en 1 h, moyenne en gras' : 'Variation en une heure, la moyenne en gras'),
     room() { const s = $('stage').getBoundingClientRect(), low = (id) => $(id).getBoundingClientRect().bottom - s.top; return [innerWidth > 900 ? low('money') : low('stats'), s.bottom - $('say').getBoundingClientRect().top]; },
     now: (v) => (v.replay ? hour(v.t) : 'direct'),
     read(q) {
@@ -97,15 +99,15 @@
     if (n) return `J'ai acheté ${plural(n, 'memecoin')}. ${n > 1 ? 'Première revente' : 'Je revends'} dans ${left(Math.min(...s.open.map(P.dueOf)) - v.t)}.`;
     if (s.braked) return 'J\'ai trop perdu en 24 heures : je n\'achète plus rien pour l\'instant.';
     if (crowd === null) return 'J\'observe une heure de prix avant de décider.';
-    if (crowd <= RULE.crowd) return 'Panique ! J\'achète dès qu\'un memecoin a perdu 10 %.';
-    if (crowd <= -0.02) return `Ça baisse : ${pct(crowd, N1)} en moyenne en une heure. Je me tiens prêt.`;
+    if (crowd <= RULE.crowd) return `Panique ! J'achète si l'un d'eux a perdu ${rate(-RULE.drop).slice(1)} et que ça tombe encore.`;
+    if (crowd <= RULE.crowd / 2) return `Ça baisse : ${pct(crowd, N1)} en moyenne en une heure. Je me tiens prêt.`;
     return s.trades.length && v.t - s.trades.at(-1).at < 2 * HOUR ? 'Tout est revendu. Je surveille la suite.' : 'Tout est calme. J\'attends une panique.';
   }
   function moodOf(v) {
     if (!play && link) return 'coupe';
     if (v.crowd !== null && v.crowd <= RULE.crowd) return 'panique';
     if (v.s.open.length) return 'tient';
-    return v.crowd !== null && v.crowd <= -0.02 ? 'attention' : 'calme';
+    return v.crowd !== null && v.crowd <= RULE.crowd / 2 ? 'attention' : 'calme';
   }
 
   // --- Les cartes --------------------------------------------------------------------------------------
@@ -127,9 +129,11 @@
     put('count', plural(list.length, 'memecoin'));
     const [name, worst] = list[0] || [];
     put('crowd', v.crowd === null ? '…' : pct(v.crowd)); meter($('crowdbar'), (v.crowd ?? 0) / RULE.crowd);
-    put('crowdtext', `Leur moyenne. Il faut −5 %.`);
+    put('crowdtext', `Leur moyenne en une heure. Il faut ${rate(RULE.crowd)}.`);
     put('worst', name ? pct(worst) : '…'); meter($('worstbar'), (worst ?? 0) / RULE.drop);
-    put('worsttext', name ? `Le plus touché : ${name}. Il faut −10 %.` : '');
+    put('worsttext', name ? `Le plus touché en une heure : ${name}. Il faut ${rate(RULE.drop)}.` : '');
+    put('fast', v.fast === null ? '…' : pct(v.fast)); meter($('fastbar'), (v.fast ?? 0) / RULE.fast);
+    put('fasttext', `Leur moyenne en 5 minutes. Il faut ${rate(RULE.fast)}.`);
   }
 
   function held(v) {
@@ -177,8 +181,9 @@
   // --- Les paniques passées ------------------------------------------------------------------------------
 
   function years() {
-    const svg = $('years'), { width: W, height: H } = svg.getBoundingClientRect(), n = PASSE.length;
-    if (!W) return;
+    const svg = $('years'), n = PASSE.length, frame = $('scroll'), W = Math.max(frame.clientWidth - 36, n * 4.8), H = Math.max(200, frame.clientHeight - 14);   // 4,8 px par barre au moins : au-delà, on fait défiler
+    if (frame.clientWidth < 50) return;
+    svg.style.width = `${W}px`; svg.style.height = `${H}px`;
     const top = 26, bottom = H - 26, hi = Math.max(...PASSE.map((x) => x.gain)), lo = Math.min(...PASSE.map((x) => x.gain)), y = (v) => top + (hi - v) / (hi - lo) * (bottom - top), w = W / n, thick = Math.max(2, w - 2), out = [];
     const judged = PASSE.findIndex((x) => x.when !== 'avant'), esc = (s) => String(s).replace(/[&<>"]/g, '');
     out.push(`<rect class="zone" x="${(judged * w - 1).toFixed(1)}" y="0" width="${(W - judged * w + 1).toFixed(1)}" height="${H - 22}" rx="6"/><text x="${W - 5}" y="${H - 30}" text-anchor="end">examen</text>`);
@@ -203,6 +208,8 @@
     box.replaceChildren(head, line);
     $('prev').disabled = picked === 0; $('after').disabled = picked === PASSE.length - 1;
     years();
+    const w = $('years').getBoundingClientRect().width / PASSE.length, at = (picked + 0.5) * w, frame = $('scroll'), seen = frame.clientWidth;
+    if (at < frame.scrollLeft + 30 || at > frame.scrollLeft + seen - 40) frame.scrollLeft = at - seen / 2;   // la barre choisie reste visible
   }
   const near = (e) => { const r = $('years').getBoundingClientRect(); return Math.floor((e.clientX - r.left) / r.width * PASSE.length); };
   $('years').addEventListener('click', (e) => pick(near(e)));
@@ -211,8 +218,8 @@
   put('score', `${wins(PASSE)} gagnantes sur ${PASSE.length}`);
   put('pastkey', `Gain ou perte de chaque jour de panique, pour 1 000 $ fictifs au départ. Celles sur fond bleu n'avaient pas été regardées avant de fixer la règle : ce sont elles qui comptent. ${wins(judged)} gagnantes sur ${judged.length}.`);
   const worst = PASSE.reduce((a, b) => (b.gain < a.gain ? b : a));
-  put('crash', `Le ${long(worst.a)}, il aurait quand même perdu ${Math.round(-worst.gain / RULE.start * 100)} % en quelques minutes.`);
-  put('honest', `Sur les ${judged.length} jours de panique qui comptent pour le juger, ${wins(judged)} sont gagnants, et les 2 derniers sont perdants : c'est peu pour en être sûr.`);
+  put('crash', `Le ${long(worst.a)}, il aurait quand même perdu ${Math.round(-worst.gain / RULE.start * 100)} % dans la journée.`);
+  put('honest', `Sur les ${judged.length} jours de panique qui comptent pour le juger, ${wins(judged)} sont gagnants. ${(() => { const bad = judged.reduce((a, b) => (b.gain < a.gain ? b : a)); return `Le pire a coûté ${usd(-bad.gain)} sur 1 000 $, le ${long(bad.a)}.`; })()}`);
 
   // --- Le replay --------------------------------------------------------------------------------------------
 
@@ -301,7 +308,7 @@
     $('stage').style.backgroundImage = `radial-gradient(120% 90% at 78% 40%, rgba(255,214,150,.10), transparent 60%), url(${c.toDataURL()})`;
     c.remove();
   })();
-  new ResizeObserver(years).observe($('years'));
+  new ResizeObserver(years).observe($('scroll'));
   pick(picked);
   document.addEventListener('visibilitychange', () => { dirty = true; });
   requestAnimationFrame(beat);

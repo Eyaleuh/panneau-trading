@@ -36,12 +36,12 @@ main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding
 #strip .limits line{stroke-width:1.4;stroke-dasharray:7 7}#strip line.crowd{stroke:var(--amber)}#strip text.crowd{fill:var(--amber)}#strip line.drop{stroke:var(--red)}#strip text.drop{fill:var(--red)}#strip .limits text,#strip .grid text{paint-order:stroke;stroke:var(--soot);stroke-width:4px;stroke-linejoin:round}
 #strip .flags line{stroke-width:1.5;stroke:#7fabff}#strip .flags rect{fill:#7fabff}#strip .flags text{fill:#0d1526;font-weight:500}#strip .flags line.vente{stroke:#4fe39a}#strip .flags rect.vente{fill:#4fe39a}#strip .flags line.perte{stroke:#ff9384}#strip .flags rect.perte{fill:#ff9384}#strip .cross line{stroke:var(--chalk);stroke-opacity:.6}#strip .cross circle{fill:var(--chalk)}
 #strip .panique{animation:lamp .9s steps(2,jump-none) infinite}@keyframes lamp{from{opacity:1}to{opacity:.25}}
-.two{display:grid;gap:14px}.two .n{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.two .n b{font-weight:500}.two .n .m{flex:none;font-size:17px;font-weight:500;white-space:nowrap}.two small{display:block;font-size:13.5px;color:var(--dim);margin-top:5px}
+.two{display:grid;gap:11px}.two .n{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.two .n b{font-weight:500}.two .n .m{flex:none;font-size:17px;font-weight:500;white-space:nowrap}.two small{display:block;font-size:13.5px;color:var(--dim);margin-top:5px}
 .meter{display:block;position:relative;height:7px;border-radius:4px;background:#e2e7e4;overflow:hidden}.meter i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:#8fa39d;width:0}.meter .mid{background:#e79a2d}.meter .hot{background:var(--loss)}.two .meter{height:12px;border-radius:6px;margin-top:7px}.two .meter i{border-radius:6px}
 #coins li{display:grid;grid-template-columns:74px minmax(0,1fr) 104px 66px;gap:10px;align-items:center;min-height:32px;font-size:14px}#coins b{font-weight:500}#coins .m{font-size:13px;text-align:right;white-space:nowrap}#coins .price{color:var(--dim)}#coins .held b::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--blue);margin-left:6px}
 .none{color:var(--dim);font-size:14.5px;padding:2px 0 4px;max-width:48ch}
 #held li:not(.none){display:grid;grid-template-columns:66px minmax(0,1fr) 48px 58px 66px;gap:9px;align-items:center;min-height:33px;font-size:14px}#held b{font-weight:500}#held .m{font-size:13px;text-align:right;white-space:nowrap}#held .head{min-height:22px!important}#held .head *{font:400 13px var(--big);color:var(--dim)}#held .meter i{background:var(--blue)}
-#years{display:block;width:100%;height:236px;flex:1 1 236px;margin-top:2px;cursor:pointer;touch-action:pan-y}#years text{font:500 12.5px var(--mono);fill:var(--dim)}#years .axis{stroke:#aab5af}#years .zone{fill:#e6edf8}#years .up{fill:var(--gain)}#years .down{fill:var(--loss)}#years .pick{fill:var(--ink)}#years .on.up{fill:#006b35}#years .on.down{fill:#8f1b11}
+#scroll{flex:1 1 244px;min-height:244px;display:flex;margin:2px -18px 0;padding:0 18px 6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#b9c3bd transparent;overscroll-behavior-x:contain}#years{display:block;flex:none;min-width:100%;height:auto;cursor:pointer}#years text{font:500 12.5px var(--mono);fill:var(--dim)}#years .axis{stroke:#aab5af}#years .zone{fill:#e6edf8}#years .up{fill:var(--gain)}#years .down{fill:var(--loss)}#years .pick{fill:var(--ink)}#years .on.up{fill:#006b35}#years .on.down{fill:#8f1b11}
 #picked{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 14px;min-height:34px;margin-top:8px}#picked strong{font-size:24px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}#picked p{color:var(--dim)}
 .tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.tools button{min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;background:#e7ebe8;font-weight:500;display:grid;place-items:center;white-space:nowrap}.tools button:hover{background:#dbe1dd}.tools button:disabled{opacity:.45;cursor:default}.tools .go{background:var(--ink);color:#fff}.tools .go:hover{background:#26382f}.tools svg{width:20px}
 .key{font-size:13.5px;color:var(--dim);margin-top:12px}
@@ -83,32 +83,33 @@ main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding
   <div id="stats"><p><b id="slots">0 sur 10</b><span>achats en cours</span></p><p><b id="won">0 sur 0</b><span>trades gagnés</span></p><p><b id="since">…</b><span>dernière panique</span></p></div>
   <p id="say" aria-live="polite">Je relis les prix depuis mon départ…</p><span id="read" hidden></span>
 </section>
-<section class="card" id="wait"><div class="top"><h2>Ce qu'il attend</h2><span class="m">en 60 minutes</span></div><div class="two">
+<section class="card" id="wait"><div class="top"><h2>Ce qu'il attend</h2><span class="m">les trois ensemble</span></div><div class="two">
   <div><p class="n"><b>Tous les memecoins chutent</b><span class="m" id="crowd">…</span></p><span class="meter"><i id="crowdbar"></i></span><small id="crowdtext"></small></div>
   <div><p class="n"><b>L'un d'eux s'effondre</b><span class="m" id="worst">…</span></p><span class="meter"><i id="worstbar"></i></span><small id="worsttext"></small></div>
+  <div><p class="n"><b>Et ça tombe encore</b><span class="m" id="fast">…</span></p><span class="meter"><i id="fastbar"></i></span><small id="fasttext"></small></div>
 </div></section>
 <section class="card" id="hold"><div class="top"><h2>Ses achats en cours</h2><span class="m" id="engaged"></span></div><ul id="held"></ul></section>
 <section class="card" id="story"><div class="top"><h2>Son journal</h2></div><ul id="log"></ul><button id="more" hidden>Voir plus</button></section>
 <section class="card" id="list"><div class="top"><h2>Ceux qu'il surveille</h2><span class="m" id="count"></span></div><ul id="coins"></ul></section>
 <section class="card" id="past"><div class="top"><h2>Les paniques passées</h2><span class="m" id="score"></span></div>
-  <svg id="years" role="img" aria-label="Gain ou perte de chaque panique depuis 2023, pour 1 000&nbsp;$ fictifs"></svg>
+  <div id="scroll" tabindex="0" aria-label="Paniques passées, à faire défiler"><svg id="years" role="img" aria-label="Gain ou perte de chaque panique depuis 2023, pour 1 000&nbsp;$ fictifs"></svg></div>
   <div id="picked"></div>
   <div class="tools"><button class="go" id="watch">Revoir cette panique</button><button id="prev" aria-label="Panique précédente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5L8 12L15 19"/></svg></button><button id="after" aria-label="Panique suivante"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L16 12L9 19"/></svg></button><button id="best">La meilleure</button><button id="bad">La pire</button></div>
   <p class="key" id="pastkey"></p>
 </section>
 <section class="card know"><h2>À savoir</h2><div class="notes">
   <p><b>Tout est fictif.</b> Les prix sont vrais, lus en direct chez Binance. Mais rien n'est acheté&nbsp;: la page n'a ni compte, ni clé.</p>
-  <p><b>Quand il achète.</b> En 60 minutes, un memecoin a perdu au moins 10&nbsp;%, et les autres au moins 5&nbsp;% en moyenne. Dans une panique, des ventes forcées poussent souvent les prix trop bas. Il mise 10&nbsp;% de sa poche par memecoin, sur 10 au plus.</p>
-  <p><b>Quand il revend.</b> Une heure après l'achat, ou avant si le prix perd encore 15&nbsp;%. Frais comptés à chaque ordre&nbsp;: environ 0,45&nbsp;%.</p>
+  <p><b>Quand il achète.</b> En 60 minutes, un memecoin a perdu au moins 7&nbsp;%, les autres au moins 3,5&nbsp;% en moyenne, et ça tombe encore. Dans une panique, des ventes forcées poussent souvent les prix trop bas. Il mise 10&nbsp;% de sa poche par memecoin, sur 10 au plus.</p>
+  <p><b>Quand il revend.</b> Une heure après l'achat, ou avant si le prix perd encore 15&nbsp;%. Frais comptés à chaque ordre&nbsp;: environ 0,25&nbsp;%, mesurés sur de vrais prix à la seconde près.</p>
   <p><b>Page fermée, il continue.</b> Chaque décision se déduit des prix publics de Binance, à la minute près. À l'ouverture, la page refait tout son parcours&nbsp;: ton téléphone et ton ordinateur montrent donc le même compte.</p>
   <p><b>Le coupe-circuit.</b> Après 10&nbsp;% de pertes en 24 heures, il n'achète plus rien tant que ces pertes ont moins de 24 heures. <span id="crash"></span></p>
   <p><b>Ce n'est pas une promesse.</b> <span id="honest"></span> Dans une vraie panique, les ordres peuvent aussi passer à de moins bons prix que ceux comptés ici.</p>
 </div></section>
 </main>
-<script src="panique.js?v=ae2ab19e"></script>
+<script src="panique.js?v=3b5c64f8"></script>
 <script src="panique-prix.js?v=23c32d33"></script>
-<script src="panique-passe.js?v=5817a7ae"></script>
-<script src="panique-robot.js?v=01a1f0bb"></script>
-<script src="panique-page.js?v=c5b68dae"></script>
+<script src="panique-passe.js?v=0f764dd1"></script>
+<script src="panique-robot.js?v=2f1f650c"></script>
+<script src="panique-page.js?v=800a2bf5"></script>
 </body>
 </html>
