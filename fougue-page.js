@@ -51,8 +51,8 @@ async function beat(gap = 1000) {
   for (const c of D.coins.values()) if (c.isNew) { delete c.isNew; F.tell(S.state, now, 'pool_detected', {token: F.tokenOf(c), liquidityUsd: Math.round(c.reserve ?? 0)}, K, emit); }
   F.step(S.state, new Map(coins.map((c) => [c.mint, c])), now, D.sol, K, emit);
   const cut = coins.length > 0 && !coins.some((c) => c.live); if (cut !== S.cut && now - OPENED > 30000) { S.cut = cut; F.tell(S.state, now, 'bot_error', {message: cut ? 'Connexion à Solana perdue : aucune décision, reprise automatique' : 'Connexion à Solana retrouvée'}, K, emit); news = true; }
-  // Un memecoin refusé par un filtre laisse sa place à un autre pendant une demi-heure, s'il y a du monde qui attend.
-  const keep = new Set([...D.keep(), S.pick]); if (D.waiting()) for (const c of coins) if (c.failed && F.observed(c, now, K) && now - c.from > K.observe + 2 * MIN && !keep.has(c.mint)) D.rest(c, 30 * MIN);
+  // Un memecoin refusé par un filtre laisse sa place pendant une demi-heure, un par candidat qui attend.
+  const keep = new Set([...D.keep(), S.pick]); let places = D.waiting(); for (const c of coins) if (places > 0 && c.failed && F.observed(c, now, K) && now - c.from > K.observe + 2 * MIN && !keep.has(c.mint)) { places--; D.rest(c, 30 * MIN); }
   save(); if (news && !document.hidden) { news = false; paint(); }
 }
 
@@ -108,7 +108,7 @@ function paintHeld(now) {
     const li = el('li'), b = el('button'), name = el('b', 'cut', p.token.symbol), g = el('span', 'g'), sub = el('small'), d = el('span', 'm d'), rail = el('span', 'rail'), ends = el('span', 'ends'), from = el('span'), to = el('span'), marks = ['stop', 'in', 'now'].map((x) => el('i', x));
     rail.append(...marks); ends.append(from, to); b.append(badge({sym: p.token.symbol, img: p.token.imageUrl}), name, g, sub, d, rail, ends); b.addEventListener('click', () => choose(p.token.address)); li.append(b); return {li, b, g, sub, d, from, to, marks};
   }, (r, p) => {
-    const gain = p.now / p.cost - 1, hi = Math.max(p.top, p.at, p.p0) * 1.03, lo = Math.min(p.stop, p.at) * 0.97, at = (x) => `${100 * (x - lo) / (hi - lo)}%`, c = D.coins.get(p.token.address);
+    const gain = p.now / p.cost - 1, hi = Math.max(p.top, p.at, p.p0) * 1.03, lo = Math.min(p.stop, p.at, p.p0) * 0.97, at = (x) => `${100 * (x - lo) / (hi - lo)}%`, c = D.coins.get(p.token.address);
     put(r.g, signed(gain, (x) => `${N1.format(100 * x)} %`)); r.g.className = `g ${tone(gain)}`; put(r.sub, p.exit ? 'vente en cours' : !c?.live ? 'prix perdu, reconnexion' : `depuis ${since(now - p.t)}`); put(r.d, signed(p.now - p.cost)); r.d.className = `m d ${tone(gain)}`;
     [p.stop, p.p0, p.at].forEach((x, i) => { r.marks[i].style.left = at(x); }); r.marks[2].className = `now${p.at < p.p0 ? ' bad' : ''}`; put(r.from, `stop ${signed(p.stop / p.p0 - 1, pct)}`); put(r.to, `prix ${few(p.at * D.sol)} $`); r.b.setAttribute('aria-label', `${p.token.symbol}, ${r.g.textContent}, voir son score`);
   });

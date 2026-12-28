@@ -185,8 +185,8 @@ function beat() {  // une demande toutes les 130 ms : au-delà, le relais refuse
   const id = ++nextId, account = q.c?.vaults?.[q.side]; if (!q.stop) asked.set(id, q);
   D.ws.send(JSON.stringify(q.stop ? {jsonrpc: '2.0', id, method: 'accountUnsubscribe', params: [q.stop]} : {jsonrpc: '2.0', id, method: 'accountSubscribe', params: [account, {encoding: 'base64', commitment: 'processed'}]}));
 }
-/** Y a-t-il un memecoin qui attend une place ? */
-D.waiting = () => [...D.coins.values()].some((c) => !c.vaults && rank(c) >= 0);
+/** Combien de memecoins attendent une place ? */
+D.waiting = () => [...D.coins.values()].filter((c) => !c.vaults && rank(c) >= 0).length;
 D.live = () => D.ws?.readyState === 1 && Date.now() - D.slotAt < 10000;
 D.candles = async (pool) => { for (let i = 0; i < 12; i++) { const d = await get(`${GECKO}pools/${pool}/ohlcv/minute?aggregate=1&limit=1000&currency=token`), rows = d?.data?.attributes?.ohlcv_list; if (rows) return rows.map(([t, o, h, l, c]) => [t * 1000, o, h, l, c]).sort((a, b) => a[0] - b[0]); await wait(5000); } return []; };
 D.start = () => { solPrice(); births(); connect(); discover(); names(); inspect(); setTimeout(choose, 1500); setInterval(beat, 130); setInterval(watch, 500); setInterval(() => { if (D.ws?.readyState === 1 && Date.now() - Math.max(D.slotAt, D.since) > 15000) D.ws.close(); }, 3000); };
