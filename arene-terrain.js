@@ -11,11 +11,11 @@
 
   function mount(canvas, o) {
     const g = canvas.getContext('2d'), dots = new Map();
-    let W = 0, H = 0, box = [0, 0, 1, 1], feet = {}, view = null, events = [], named = [], namedAt = 0, last = 0, pointer = null, on = false;
+    let W = 0, H = 0, box = [0, 0, 1, 1], feet = {}, view = null, events = [], named = [], namedAt = 0, last = 0, pointer = null, on = false, sharp = 2, slow = 33, changed = 0;
 
     const px = (r) => box[0] + (across(r) - LEFT) / (RIGHT - LEFT) * (box[2] - box[0]), py = (v) => box[3] - (up(v) - LOW) / (HIGH - LOW) * (box[3] - box[1]);
     function measure() {
-      const r = canvas.getBoundingClientRect(), k = Math.min(3, devicePixelRatio || 1);
+      const r = canvas.getBoundingClientRect(), k = Math.min(sharp, devicePixelRatio || 1);
       W = r.width; H = r.height; canvas.width = Math.round(W * k); canvas.height = Math.round(H * k); g.setTransform(k, 0, 0, k, 0, 0);
       box = o.box(r); feet = o.feet(r);
       for (const d of dots.values()) d.x = undefined;                       // pas de glissade après un changement de taille
@@ -81,6 +81,8 @@
       const gap = ts - last;
       if (gap < (still.matches ? 400 : 30) || !W) return;
       last = ts;
+      slow += (Math.min(gap, 150) - slow) * 0.04;                               // appareil trop lent : une image un peu moins fine, plutôt que saccadée
+      if (slow > 62 && sharp > 1 && ts - changed > 2500 && !still.matches) { sharp -= 0.5; slow = 33; changed = ts; const keep = [...dots.values()].map((d) => [d, d.x, d.y]); measure(); for (const [d, x, y] of keep) { d.x = x; d.y = y; } }
       const ease = still.matches ? 1 : 1 - Math.exp(-Math.min(gap, 400) / 220), pick = view?.pick;
       g.clearRect(0, 0, W, H);
       ground();
