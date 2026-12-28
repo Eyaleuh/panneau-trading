@@ -33,7 +33,7 @@ main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding
 #field{flex:1;pointer-events:none;margin:12px 34px 34px 62px}
 #team{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0 14px 14px;pointer-events:none}#team button{pointer-events:auto;width:100%;display:grid;justify-items:center;text-align:center;border-radius:16px;padding:6px 4px 8px;transition:background .2s}#team button:hover{background:rgba(230,239,233,.07)}#team button[aria-pressed=true]{background:rgba(230,239,233,.13)}
 #team .face{width:64px;height:64px;margin-bottom:4px}#team b{font-weight:700;font-size:16px;line-height:1.2}#team .m{font-size:16px;font-weight:500;line-height:1.35}#team i{font-style:normal}#team small{font-size:13px;color:var(--soft);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#team .first b::before{content:"1";display:inline-grid;place-items:center;width:18px;height:18px;margin-right:6px;border-radius:50%;background:#ffd23f;color:#231a00;font-size:12px;vertical-align:1.5px}
-.focus #team li:not(.on){opacity:.42}#team li{transition:opacity .25s}
+.focus #team li:not(.on){opacity:.42}#team li{transition:opacity .25s}#team .m,#ranks .r,#held .m{transition:opacity .3s}.catching #team .m,.catching #ranks .r,.catching #held .m{opacity:.45}
 #pace{position:absolute;left:0;bottom:0;height:4px;width:0;background:#ffd23f;border-radius:0 4px 4px 0}
 .tip{position:absolute;z-index:4;background:var(--card);color:var(--ink);border-radius:10px;padding:8px 11px;font-size:13.5px;line-height:1.35;pointer-events:none;box-shadow:0 8px 22px -8px rgba(0,0,0,.55);white-space:nowrap}.tip b{font-weight:700}.tip .m{font-size:12.5px}.tip table{border-collapse:collapse}.tip td{padding:1px 0 1px 10px}.tip td:first-child{padding-left:0}
 
@@ -89,9 +89,9 @@ main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding
   </div></section>
 </main>
 <script src="arene.js?v=6ab4dde7"></script>
-<script src="arene-prix.js?v=c0fd722f"></script>
+<script src="arene-prix.js?v=1ef9221a"></script>
 <script src="arene-robots.js?v=b80c0625"></script>
 <script src="arene-terrain.js?v=74f22816"></script>
-<script src="arene-page.js?v=f6c60f1e"></script>
+<script src="arene-page.js?v=a8714bdc"></script>
 </body>
 </html>

@@ -35,7 +35,7 @@
   async function bars(coins, from, to, progress = () => {}) {
     const at = new Map(), queue = [...coins];
     let done = 0;
-    await Promise.all(Array.from({ length: 24 }, async () => {
+    await Promise.all(Array.from({ length: 40 }, async () => {
       for (let c; (c = queue.shift());) {
         for (let a = from; a < to;) {
           const page = await ask(`klines?symbol=${encodeURIComponent(c)}USDT&interval=5m&startTime=${a}&endTime=${to - 1}&limit=1000`);
@@ -60,7 +60,7 @@
   /** L'arène en direct. `on.change()` : quelque chose a bougé ; `on.link(texte)` : la liaison change ('' quand tout va bien) ; `on.turn(avant)` : un tour vient de finir. */
   function live(on) {
     const me = { s: null, base: null, now: {}, shift: 0, time: () => Date.now() + me.shift, progress: 0, seen: 0 };
-    let socket = null, closed = new Map(), expected = [], heard = 0, opened = 0, tries = 0, busy = false, asleep = false, fine = true, again = 0, checked = 0;
+    let socket = null, closed = new Map(), expected = [], heard = 0, opened = 0, tries = 0, busy = false, booting = false, asleep = false, fine = true, again = 0, checked = 0;
 
     function listen() {
       if (asleep || !me.s) return;
@@ -121,8 +121,9 @@
     async function start() {
       me.shift = await clock() - Date.now();
       const s = await official();
-      me.base = s.t; me.s = structuredClone(s); on.change();
-      closed = new Map(); me.now = {};
+      me.base = s.t; me.s = structuredClone(s); closed = new Map(); on.link('');
+      if (!socket) listen();                                 // les prix bougent déjà à l'écran pendant le rattrapage
+      on.change();
       const work = structuredClone(s), at = await catchUp(work, me.time(), (p) => { me.progress = p; on.change(); });
       keep(at); expected = Object.keys(at.get(work.t) || {}); me.s = work; me.ready = true; checked = heard = Date.now();
       on.change();
@@ -143,11 +144,15 @@
     }
 
     async function boot() {
+      if (booting) return;
+      booting = true;
       while (!me.ready && !asleep) {
         busy = true;
-        try { await start(); on.link(''); listen(); } catch (e) { on.link('Les prix ne répondent pas'); await wait(5000); }
+        try { await start(); on.link(''); } catch { on.link('Les prix ne répondent pas'); await wait(5000); }
         busy = false;
       }
+      booting = false;
+      if (me.ready && !asleep && !socket) listen();
     }
     boot();
     const timer = setInterval(() => {

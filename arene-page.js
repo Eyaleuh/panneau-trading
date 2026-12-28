@@ -67,8 +67,8 @@
   function present() {
     if (!live.s) return null;
     const time = live.time(), t = live.s.t + TURN, bars = {};
-    for (const c in live.now) if (live.now[c].t === t) bars[c] = live.now[c].b;
-    const s = A.during(live.s, t, bars), price = (c) => bars[c]?.[3] ?? A.lastOf(live.s, c), F = A.glance(live.s, bars, clamp((time - t) / TURN, 0, 1)), can = Object.fromEntries(Object.entries(F).filter(([, f]) => !f.quiet));
+    for (const c in live.now) if (live.now[c].t === t || !live.ready) bars[c] = live.now[c].b;
+    const s = live.ready ? A.during(live.s, t, bars) : live.s, price = (c) => bars[c]?.[3] ?? A.lastOf(live.s, c), F = A.glance(live.s, bars, clamp((time - t) / TURN, 0, 1)), can = Object.fromEntries(Object.entries(F).filter(([, f]) => !f.quiet));
     const aims = live.ready && time < t + TURN ? A.aim(s, t + TURN, can) : {}, value = Object.fromEntries(IDS.map((id) => [id, A.valueOf(s, s.robots[id], price)]));
     delete aims.de;                                                          // le Dé ne choisit qu'au dernier moment
     const open = IDS.flatMap((id) => s.robots[id].open.map((p) => { const q = price(p.c) ?? p.p; return { id, p, q, move: q / p.p - 1, r: A.worth(s, p, q) / p.k - 1, due: p.t + RULE.hold * MIN }; }));
@@ -206,6 +206,7 @@
 
   function draw() {
     const v = view = present(), ok = v && live.ready && !link;
+    document.body.classList.toggle('catching', !!v && !live.ready);             // pendant le rattrapage, les montants sont encore provisoires : ils sont pâles
     $('status').className = ok ? 'on' : link && link !== 'Connexion…' ? 'off' : ''; put('state', ok ? 'En direct' : link || 'Je rattrape…');
     const text = sayOf(v); put('say', text); $('say').className = ok || link ? '' : 'dimmed';
     if (!v) return;
