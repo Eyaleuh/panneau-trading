@@ -177,7 +177,7 @@
   // --- Les paniques passées ------------------------------------------------------------------------------
 
   function years() {
-    const svg = $('years'), W = svg.clientWidth, H = svg.clientHeight, n = PASSE.length;
+    const svg = $('years'), { width: W, height: H } = svg.getBoundingClientRect(), n = PASSE.length;
     if (!W) return;
     const top = 26, bottom = H - 26, hi = Math.max(...PASSE.map((x) => x.gain)), lo = Math.min(...PASSE.map((x) => x.gain)), y = (v) => top + (hi - v) / (hi - lo) * (bottom - top), w = W / n, thick = Math.max(2, w - 2), out = [];
     const judged = PASSE.findIndex((x) => x.when !== 'avant'), esc = (s) => String(s).replace(/[&<>"]/g, '');

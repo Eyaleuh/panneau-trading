@@ -26,7 +26,7 @@
     let box = null, view = null, sc = null, last = null, pen = null, blink = 0, frame = 0, hover = null, drawn = 0, minute = null;
 
     function measure() {
-      const W = svg.clientWidth, H = svg.clientHeight, small = W < 700;
+      const { width: W, height: H } = svg.getBoundingClientRect(), small = W < 700;
       if (!W) return;
       const k = small ? 0.62 : 1, bw = 176 * k, [above, below] = words.room(), top = Math.round(above) + (small ? 66 : 74), bottom = H - Math.round(below) - 44;   // le tracé prend la place que les textes laissent
       box = { W, H, small, k, left: 0, pen: W - bw - (small ? 44 : 118), top, bottom, bx: W - bw - (small ? 4 : 26), by: (top + bottom) / 2 - 70 * k };
