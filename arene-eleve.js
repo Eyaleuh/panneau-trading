@@ -60,6 +60,17 @@
     return best;
   }
 
-  const api = { RULE, LESSONS, LAST, lessonAt, knows, recall, clues, note, market, moment, choose };
+  /** Hors des chutes : la mieux notée des cryptos qui bougent, parmi celles que tout le monde échange. `few` : au moins `day` dollars par jour, et un demi-cran de prix sous `half`.
+      Seule la partie générale de la leçon compte, ses 250 premiers arbres : l'autre a été apprise pendant des baisses. Indices : r15, r60, x15, volume du jour, cran et marché sur une heure. */
+  function little({ s, now, free }, floor, few) {
+    const own = clues(s.m, s.ticks, now, floor), all = lessonAt(now), lesson = { arbres: all.arbres.slice(0, 250) }; let best = null, top = -Infinity;
+    for (const c of Object.keys(own).sort()) {
+      const x = own[c]; if (x[16] < few.day || x[17] / 2 > few.half || !(Math.abs(x[4]) >= 0.02 || Math.abs(x[2]) >= 0.012 || x[9] >= 4 || x[20] <= -0.01) || !free(c)) continue;
+      const n = note(x, lesson); if (n > top) { top = n; best = c; }
+    }
+    return best;
+  }
+
+  const api = { RULE, little, LESSONS, LAST, lessonAt, knows, recall, clues, note, market, moment, choose };
   if (node) module.exports = api; else root.Eleve = api;
 })(typeof window === 'undefined' ? globalThis : window);

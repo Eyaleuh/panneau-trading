@@ -27,15 +27,14 @@ h1,h2,p,ol{margin:0;padding:0}ol{list-style:none}button{font:inherit;color:inher
 header{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 18px 0;z-index:2}
 h1{display:flex;align-items:center;gap:7px;font-size:23px;font-weight:800;letter-spacing:-.02em;line-height:1}h1 svg{width:28px}
 #fake{font-size:14px;font-weight:500;background:#ffffffb8;border-radius:20px;padding:4px 11px;white-space:nowrap}
-#status{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:15px;font-weight:500;white-space:nowrap;background:none;padding:0;min-height:44px;margin-block:-12px}#status:disabled{color:inherit;cursor:default}#status.again{background:var(--blue);color:#fff;border-radius:22px;padding:0 15px;font-weight:700}#status i{width:9px;height:9px;border-radius:50%;background:#8aa09a}#status.on i{background:#00a651}#status.off i{background:#d92d20}#status.again i{display:none}
+#status{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:15px;font-weight:500;white-space:nowrap;}#status i{width:9px;height:9px;border-radius:50%;background:#8aa09a}#status.on i{background:#00a651}#status.off i{background:#d92d20}
 #money{position:absolute;left:18px;right:18px;top:calc(58px + env(safe-area-inset-top));z-index:2;pointer-events:none}#value{font-size:clamp(54px,17.5vw,84px);font-weight:800;letter-spacing:-.042em;line-height:1;white-space:nowrap}#gain{font-size:17px;font-weight:500;margin-top:4px}
 #say{position:absolute;left:0;right:0;bottom:14px;z-index:2;display:grid;justify-items:center;padding:0 16px;pointer-events:none}#say p{position:relative;background:var(--card);border-radius:20px;padding:11px 18px 12px;font-size:18px;line-height:1.32;font-weight:500;text-align:center;text-wrap:balance;max-width:36ch;min-height:calc(2.64em + 23px);display:grid;place-items:center;box-shadow:0 10px 26px -14px rgba(12,43,51,.7)}#say p::before{content:"";position:absolute;left:50%;top:-8px;width:18px;height:18px;margin-left:-9px;background:inherit;transform:rotate(45deg);border-radius:4px 0 0 0}
 .sign{position:absolute;top:0;z-index:1;font-size:15px;font-weight:700;line-height:1;padding:7px 12px 8px;border-radius:16px;white-space:nowrap;pointer-events:none}#here{right:14px;background:var(--card)}#buy{left:14px;background:#0c2b33;color:#fff}
 #log{background:var(--card);border-radius:26px 26px 0 0;padding:18px 18px calc(26px + env(safe-area-inset-bottom));position:relative;z-index:3}h2{font-size:20px;font-weight:800;letter-spacing:-.015em;margin-bottom:4px}
 #trades li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}#trades li:first-child{border:0}#trades b{font-size:18px;font-weight:700;overflow-wrap:anywhere}#trades span{grid-row:2;color:var(--dim);font-size:15.5px}#trades strong{grid-row:1/3;grid-column:2;font-size:20px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 #none{color:var(--dim);padding:6px 0 12px;max-width:44ch}
-#again{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;margin-top:12px;padding:8px 18px;border-radius:16px;background:var(--ink);color:#fff;font-size:18px;font-weight:700}#again:hover{background:#24372e}#again:disabled{opacity:.6;cursor:default}#again svg{width:15px;flex:none}
-#hint{color:var(--dim);font-size:15.5px;margin-top:8px;text-align:center;text-wrap:balance}
+#head{display:flex;align-items:baseline;justify-content:space-between;gap:4px 14px;flex-wrap:wrap;margin-bottom:4px}#head h2{margin:0}#today{font-size:15.5px;font-weight:500;color:var(--dim)}
 details{margin-top:16px;border-top:1px solid var(--line)}summary{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;font-weight:700;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"+";font-size:24px;font-weight:500;line-height:1}details[open] summary::after{content:"−"}details p{color:var(--dim);max-width:52ch}details p+p{margin-top:9px}
 @media(min-width:900px){body{height:100vh;overflow:hidden}#stage{height:100vh;min-height:0}header{padding:26px 34px 0;right:396px}h1{font-size:27px}h1 svg{width:32px}#money{left:34px;top:76px;right:auto}#value{font-size:clamp(72px,8vw,112px)}#gain{font-size:20px}#say{right:396px;bottom:30px}#here{right:412px}#buy{left:34px}.sign{font-size:16px}#say p{font-size:20px}#log{position:absolute;right:26px;top:26px;width:344px;max-height:calc(100vh - 52px);overflow:auto;border-radius:26px;padding:22px 22px 14px;box-shadow:0 20px 50px -30px rgba(12,43,51,.8)}}
 @media(max-width:350px){h1 svg{display:none}header{gap:8px;padding-inline:14px}#fake{padding:4px 8px}}
@@ -49,35 +48,32 @@ details{margin-top:16px;border-top:1px solid var(--line)}summary{cursor:pointer;
     <header>
       <h1><svg viewBox="0 0 34 34" aria-hidden="true"><path fill="none" stroke="#123527" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" d="M12 32.5C16 29.5 18 26 18 21 9 21 7 14 9 9c3-6 13-7 17-1 3 5 0 12-6 11-4-1-5-6-2-8"/></svg>Fougue</h1>
       <span id="fake">Argent fictif</span>
-      <button id="status" type="button" disabled><i></i><span id="state">Connexion…</span></button>
+      <span id="status"><i></i><span id="state">Connexion…</span></span>
     </header>
     <div id="money"><p id="value">…</p><p id="gain"></p></div>
     <p id="here" class="sign" hidden></p>
     <p id="buy" class="sign"></p>
-    <div id="say"><p id="words" aria-live="polite">Je me réveille…</p></div>
+    <div id="say"><p id="words" aria-live="off">Je me réveille…</p></div>
   </section>
   <section id="log" aria-labelledby="logname">
-    <h2 id="logname">Ses derniers coups</h2>
+    <div id="head"><h2 id="logname">Ses dernières ventes</h2><p id="today" hidden></p></div>
     <ol id="trades"></ol>
-    <p id="none">Je relis ses achats…</p>
-    <button id="again" type="button"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 1.5v15a1 1 0 0 0 1.500.9l12.7-7.5a1 1 0 0 0 0-1.8L2.500.6A1 1 0 0 0 1 1.5z" fill="currentColor"/></svg><span id="againname">Le voir à l'œuvre</span></button>
-    <p id="hint">Une vraie chute passée, en accéléré.</p>
+    <p id="none">Je relis ses ventes…</p>
     <details><summary>Comment ça marche ?</summary>
-      <p>Fougue surveille <b id="coins">plus de 380</b> cryptos, jour et nuit, même quand cette page est fermée.</p>
-      <p>Quand tout le marché perd 2&nbsp;% en une heure, il achète les deux cryptos qu'il préfère, et les revend une heure après. Ça arrive environ 5 jours par mois.</p>
-      <p>Pourquoi pas plus souvent&nbsp;? Sur les 14 derniers mois, acheter toute la journée aurait fait fondre 1&nbsp;000&nbsp;$ à zéro, à cause des frais. À ce rythme, il aurait eu environ 1&nbsp;050&nbsp;$. C'est le passé, pas une promesse.</p>
+      <p>Fougue surveille <b id="coins">plus de 380</b> cryptos, jour et nuit, même quand cette page est fermée. Son solde continue : il ne repart jamais de zéro.</p>
+      <p><b>Ses petits achats.</b> Il tient cinq cryptos à la fois, pour 10&nbsp;$ chacune. Il vend dès qu'il gagne 1&nbsp;%, sinon à −5&nbsp;%, ou au bout de 12 heures.</p>
+      <p><b>Ses gros achats.</b> La mer est le marché. Quand il perd 2&nbsp;% en une heure, Fougue achète pour 100&nbsp;$ les cryptos qu'il préfère, et les revend une heure après. Ça arrive environ 5 jours par mois.</p>
+      <p><b>Ses petits achats lui coûtent des frais.</b> Même en gagnant plus souvent qu'il ne perd, il laisse environ 30&nbsp;$ par mois à la plateforme, d'après les 14 derniers mois. C'est le prix du direct.</p>
       <p>Tout est fictif&nbsp;: rien n'est acheté pour de vrai.</p>
     </details>
   </section>
 </main>
 <script src="arene-lecon.js?v=de57e4ba"></script>
 <script src="arene-lecon-mois.js?v=7c8c13de"></script>
-<script src="arene-eleve.js?v=04405d0e"></script>
-<script src="arene.js?v=663a1739"></script>
+<script src="arene-eleve.js?v=8720b884"></script>
+<script src="arene.js?v=876e823e"></script>
 <script src="arene-prix.js?v=5432d1e0"></script>
-<script src="bot-chutes.js?v=01f51595"></script>
-<script src="arene-revoir.js?v=5ef21fc5"></script>
 <script src="fougue-scene.js?v=6150dfbf"></script>
-<script src="bot-page.js?v=7dc4bd25"></script>
+<script src="bot-page.js?v=6262f91c"></script>
 </body>
 </html>
