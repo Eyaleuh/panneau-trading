@@ -117,10 +117,11 @@
       if (!r.ok) throw new Error(`compte : ${r.status}`);
       const s = await r.json();
       if (s.v !== 1) throw new Error('compte : version inconnue');
+      if (!A.fits(s)) throw new Error('compte : il manque un robot');
       return A.join(s);
     }
     /** La copie de la dernière visite. Elle sert si GitHub est en retard sur elle, ou injoignable. */
-    const mine = () => { try { const s = JSON.parse(root.localStorage.getItem(COPY)); return s.v === 1 && s.from === A.RULE.opened && s.t > 0 ? A.join(s) : null; } catch { return null; } };
+    const mine = () => { try { const s = JSON.parse(root.localStorage.getItem(COPY)); return s.v === 1 && s.from === A.RULE.opened && s.t > 0 && A.fits(s) ? A.join(s) : null; } catch { return null; } };
     const keepCopy = () => { try { root.localStorage.setItem(COPY, JSON.stringify(me.s)); } catch { /* navigation privée ou mémoire pleine : on s'en passe */ } };
     async function start() {
       me.shift = await clock() - Date.now();

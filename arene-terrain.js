@@ -49,11 +49,11 @@
       }
     }
 
-    /** Le marché : la moitié des cryptos est à sa gauche. Élève attend qu'il passe sa ligne. */
+    /** Le marché : la moitié des cryptos est à sa gauche. Élève et Élève double attendent qu'il passe leur ligne. */
     function crowd() {
-      const m = view?.market, small = W < 700, x = px(o.wait), dim = view?.pick && view.pick !== 'eleve', hot = m?.now || view?.pick === 'eleve', c = COLORS.eleve[0];
+      const m = view?.market, small = W < 700, x = px(o.wait), mine = ['eleve', 'double'].includes(view?.pick), dim = view?.pick && !mine, hot = m?.now || mine, c = COLORS[view?.pick === 'double' ? 'double' : 'eleve'][0];
       g.strokeStyle = tint(c, dim ? 0.2 : hot ? 1 : 0.75); g.lineWidth = hot ? 2.4 : 1.4; g.setLineDash(m?.now ? [] : [5, 6]); g.beginPath(); g.moveTo(x, box[1] + (small ? 26 : 32)); g.lineTo(x, box[3]); g.stroke(); g.setLineDash([]);
-      text(o.names.eleve, x, box[1] + (small ? 19 : 24), tint(c, dim ? 0.3 : 1), `700 ${small ? 13 : 16}px ${BIG}`, 'center');
+      text(o.names[view?.pick === 'double' ? 'double' : 'eleve'], x, box[1] + (small ? 19 : 24), tint(c, dim ? 0.3 : 1), `700 ${small ? 13 : 16}px ${BIG}`, 'center');
       if (!m) return;
       const y = box[1], q = px(m.hour); g.strokeStyle = `rgba(${CHALK},.4)`; g.lineWidth = 1; g.beginPath(); g.moveTo(q, y); g.lineTo(q, box[3]); g.stroke();
       g.fillStyle = '#fff'; g.beginPath(); g.moveTo(q, y + 6); g.lineTo(q + 6, y - 3); g.lineTo(q - 6, y - 3); g.closePath(); g.fill(); text('marché', q, y - 8, '#fff', `500 ${small ? 11.5 : 13}px ${MONO}`, 'center');

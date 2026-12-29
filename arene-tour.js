@@ -2,10 +2,11 @@
      node arene-tour.js etat.json        (sans fichier : tout est recalculé depuis le départ) */
 const fs = require('fs'), A = require('./arene.js'), X = require('./arene-prix.js'), file = process.argv[2];
 (async () => {
-  const t0 = Date.now(), ticks = await X.market(), s = fs.existsSync(file) ? A.join(JSON.parse(fs.readFileSync(file, 'utf8'))) : A.fresh(ticks), n = Object.keys(ticks).length;
-  if (s.v !== 1 || s.from !== A.RULE.opened) throw new Error('ce compte ne vient pas de cette arène');
+  const t0 = Date.now(), ticks = await X.market(), old = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null, n = Object.keys(ticks).length;
+  if (old && (old.v !== 1 || old.from !== A.RULE.opened)) throw new Error('ce compte ne vient pas de cette arène');
+  const s = old && A.fits(old) ? A.join(old) : A.fresh(ticks);               // un compte avancé sans un robot déjà entré : tout est recalculé depuis le départ
   if (n < 200) throw new Error(`seulement ${n} cryptos ouvertes : liste douteuse`);
-  const held = new Set(A.ROBOTS.flatMap(({ id }) => [...s.robots[id].open.map((p) => p.c), s.robots[id].wanted?.c]));
+  const held = new Set(A.ROBOTS.flatMap(({ id }) => [...s.robots[id].open, ...A.wants(s.robots[id])].map((p) => p.c)));
   for (const c in s.ticks) if (!ticks[c] && !held.has(c)) { delete s.ticks[c]; delete s.m[c]; }   // retirée de Binance
   Object.assign(s.ticks, ticks);
   const from = s.t, now = await X.clock();

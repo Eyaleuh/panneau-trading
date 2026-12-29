@@ -10,12 +10,13 @@
   const tone = (x) => (x >= 0.0005 ? 'up' : x <= -0.0005 ? 'down' : ''), plural = (n, w) => `${N0.format(n)} ${w}${n > 1 ? 's' : ''}`, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const when = (o) => { const f = new Intl.DateTimeFormat('fr-FR', o); return (t) => f.format(t); }, hour = when({ hour: '2-digit', minute: '2-digit' }), day = when({ day: 'numeric', month: 'short' }), full = when({ hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const left = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  const PUPILS = ['eleve', 'double'], SHORT = { double: 'Double' };                       // ceux qui ont appris et attendent une chute ; et les noms trop longs pour un téléphone
   const NAME = Object.fromEntries(ROBOTS.map((r) => [r.id, r.name])), SAY = { ...NAME, de: 'Le Dé' }, HOW = Object.fromEntries(ROBOTS.map((r) => [r.id, r.how]));
-  const EXACT = { radar: 'Volume × 10 en 15 minutes, et un prix à ± 1,5 % depuis une heure.', fusee: 'Volume × 5 et prix entre +3 et +15 % en une heure, s\'il monte encore.', plongeur: 'Prix à −5 % en une heure, si les autres n\'ont pas perdu 1,5 %.', surfeur: '+15 % en un jour (triangle ▲) et +2 % en une heure, s\'il monte encore.', de: 'Le hasard, chaque fois que Fusée achète.', eleve: 'La moitié des cryptos à −2,5 % en une heure et −1 % en 5 minutes. Il prend alors la mieux notée.' };
+  const EXACT = { radar: 'Volume × 10 en 15 minutes, et un prix à ± 1,5 % depuis une heure.', fusee: 'Volume × 5 et prix entre +3 et +15 % en une heure, s\'il monte encore.', plongeur: 'Prix à −5 % en une heure, si les autres n\'ont pas perdu 1,5 %.', surfeur: '+15 % en un jour (triangle ▲) et +2 % en une heure, s\'il monte encore.', de: 'Le hasard, chaque fois que Fusée achète.', eleve: 'La moitié des cryptos à −2,5 % en une heure et −1 % en 5 minutes. Il prend alors la mieux notée.', double: 'Comme Élève, au même moment : les deux mieux notées au lieu d\'une, et dix achats à la fois au lieu de cinq.' };
   const SINCE = Object.fromEntries(ROBOTS.map((r) => [r.id, r.since])), OWN = Object.fromEntries(ROBOTS.map((r) => [r.id, A.own(r)]));
   const BEFORE = { radar: 354, fusee: 540, plongeur: 647, surfeur: 556, de: 623 };       // moyenne des six mois rejoués : reports/memecoins/arene/README.md
   const ENDS = { objectif: 'objectif atteint', stop: 'stop touché', heure: 'une heure passée', retrait: 'retirée de Binance' };
-  const why = (id, f) => ({ radar: `volume × ${N0.format(f.x)}, prix encore calme`, fusee: `volume × ${N0.format(f.x)}, ${pct(f.r60)} en une heure`, plongeur: `${pct(f.r60)} en une heure`, eleve: `${pct(f.r60)} en une heure dans une chute du marché`, surfeur: `${pct(f.r24, 0)} en un jour`, de: 'au hasard' })[id];
+  const why = (id, f) => ({ radar: `volume × ${N0.format(f.x)}, prix encore calme`, fusee: `volume × ${N0.format(f.x)}, ${pct(f.r60)} en une heure`, plongeur: `${pct(f.r60)} en une heure`, eleve: `${pct(f.r60)} en une heure dans une chute du marché`, double: `${pct(f.r60)} en une heure dans une chute du marché`, surfeur: `${pct(f.r24, 0)} en un jour`, de: 'au hasard' })[id];
   const face = (id, dark) => { const e = make('span', 'face'), [c, l, d] = COLORS[id]; e.style.cssText = `--c:${dark ? c : l};--d:${d};--p:${id === 'de' && dark ? '#14211b' : '#fff'}`; e.innerHTML = svg(id); return e; };
 
   let link = 'Connexion…', dirty = true, view = null, known = null, pick = null, span = 12, shown = innerWidth > 760 ? 16 : 10, talk = null, idle = 0, prices = {}, focusOut = null;
@@ -70,8 +71,8 @@
     const time = live.time(), t = live.s.t + TURN, bars = {};
     for (const c in live.now) if (live.now[c].t === t || !live.ready) bars[c] = live.now[c].b;
     const s = live.ready ? A.during(live.s, t, bars) : live.s, price = (c) => bars[c]?.[3] ?? A.lastOf(live.s, c), F = A.glance(live.s, bars, clamp((time - t) / TURN, 0, 1)), can = Object.fromEntries(Object.entries(F).filter(([, f]) => !f.quiet));
-    const names = Object.keys(can), market = names.length ? E.market(can, names) : null, aims = live.ready && time < t + TURN ? A.aim(s, t + TURN, can, undefined, ['de', 'eleve']) : {}, value = Object.fromEntries(IDS.map((id) => [id, A.valueOf(s, s.robots[id], price)]));
-    if (market) market.now = E.moment(market);                               // le Dé et Élève ne choisissent qu'à la fin du tour
+    const names = Object.keys(can), market = names.length ? E.market(can, names) : null, aims = live.ready && time < t + TURN ? A.aim(s, t + TURN, can, undefined, ROBOTS.filter((r) => r.choose).map((r) => r.id)) : {}, value = Object.fromEntries(IDS.map((id) => [id, A.valueOf(s, s.robots[id], price)]));
+    if (market) market.now = E.moment(market);                               // le Dé, Élève et Élève double ne choisissent qu'à la fin du tour
     const open = IDS.flatMap((id) => s.robots[id].open.map((p) => { const q = price(p.c) ?? p.p; return { id, p, q, move: q / p.p - 1, r: A.worth(s, p, q) / p.k - 1, due: p.t + OWN[id].hold * MIN }; }));
     const late = (id) => (time < (SINCE[id] ?? 0) ? 1 : 0);                      // pas encore entré : en bas du classement
     return { time, end: t + TURN, s, F, aims, market, value, open, late, order: [...IDS].sort((a, b) => late(a) - late(b) || value[b] - value[a] || IDS.indexOf(a) - IDS.indexOf(b)) };
@@ -102,7 +103,7 @@
     const names = Object.entries(v.aims), first = v.order[0], best = v.value[first], held = [...v.open].sort((a, b) => b.r - a.r)[0], moving = Object.values(v.F).filter((f) => Math.abs(f.r60) >= 0.02).length;
     const lines = [
       !v.s.robots[first].n && !v.s.robots[first].open.length ? `${SAY[first]} mène sans avoir encore joué : tous les autres perdent.` : `${SAY[first]} mène avec ${usd(best)}.${best < RULE.start ? ' Personne ne gagne d\'argent pour l\'instant.' : ''}`,
-      ...(v.market && !v.late('eleve') ? [v.market.now ? 'Chute du marché ! Élève choisit sa crypto.' : `Le marché est à ${pct(v.market.hour)} en une heure. Élève attend ${pct(E.RULE.hour)}.`] : []),
+      ...(v.market && !v.late('eleve') ? [v.market.now ? `Chute du marché ! ${v.late('double') ? 'Élève choisit sa crypto' : 'Élève et Élève double choisissent leurs cryptos'}.` : `Le marché est à ${pct(v.market.hour)} en une heure. ${v.late('double') ? 'Élève attend' : 'Élève et Élève double attendent'} ${pct(E.RULE.hour)}.`] : []),
       names.length ? `En ce moment, ${names.map(([id, c]) => `${SAY[id]} vise ${c}`).join(', ')}.` : `${N0.format(moving)} cryptos sur ${Object.keys(v.F).length} bougent de plus de 2 %. Aucune ne plaît aux robots.`,
       ...(held ? [`Meilleur achat en cours : ${held.p.c}, ${pct(held.r)} pour ${SAY[held.id].replace('Le ', 'le ')}.`] : []),
     ];
@@ -124,9 +125,9 @@
     v.order.forEach((id, i) => {
       const r = v.s.robots[id], g = v.value[id] / RULE.start - 1, e = ranks[id], t = team[id], n = r.open.length, aims = v.aims[id];
       put(e.n, i + 1); put(e.value, usd(v.value[id])); put(e.gain, pct(g, 2)); e.gain.className = tone(g);
-      put(e.stats, v.late(id) ? `Entre en jeu le ${when({ day: 'numeric', month: 'long' })(SINCE[id])} à ${hour(SINCE[id])}.` : `${r.n ? `${plural(r.n, 'trade')}, ${Math.round(100 * r.wins / r.n)} % gagnants` : 'Aucun trade fini'}${id === 'eleve' && v.market && !n ? `. Marché à ${pct(v.market.hour)}, il attend ${pct(E.RULE.hour)}.` : ''}`);
-      put(t.value, N2.format(v.value[id])); t.li.classList.toggle('first', i === 0);
-      put(t.state, r.ko ? 'éliminé' : v.late(id) ? 'bientôt' : aims ? `vise ${aims}` : n ? `tient ${n}` : id !== 'eleve' ? 'cherche' : v.market?.now ? 'choisit' : 'attend');
+      put(e.stats, v.late(id) ? `Entre en jeu le ${when({ day: 'numeric', month: 'long' })(SINCE[id])} à ${hour(SINCE[id])}.` : `${r.n ? `${plural(r.n, 'trade')}, ${Math.round(100 * r.wins / r.n)} % gagnants` : 'Aucun trade fini'}${PUPILS.includes(id) && v.market && !n ? `. Marché à ${pct(v.market.hour)}, il attend ${pct(E.RULE.hour)}.` : ''}`);
+      put(t.name, innerWidth < 760 && SHORT[id] || NAME[id]); put(t.value, (innerWidth < 400 ? N0 : N2).format(v.value[id])); t.li.classList.toggle('first', i === 0);
+      put(t.state, r.ko ? 'éliminé' : v.late(id) ? 'bientôt' : aims ? `vise ${aims}` : n ? `tient ${n}` : !PUPILS.includes(id) ? 'cherche' : v.market?.now ? 'choisit' : 'attend');
       const cls = `bot ${id} ${r.ko || v.late(id) ? 'dort' : n ? 'tient' : 'cherche'}`, bot = t.face.firstChild;
       if (bot.getAttribute('class') !== cls) bot.setAttribute('class', cls);
     });
@@ -183,7 +184,7 @@
     const push = Math.max(0, 11 - ends[0].y) - Math.max(0, ends.at(-1).y - (H - B)); for (const e of ends) e.y += push;
     for (const id of v.order.filter((q) => on.includes(q)).reverse()) {
       const i = IDS.indexOf(id) + 1, d = rows.filter((r) => known_(r[i])).map((r, k) => `${k ? 'L' : 'M'}${x(r[0]).toFixed(1)} ${y(r[i]).toFixed(1)}`).join(''), off = pick && pick !== id ? ' off' : '', e = ends.find((q) => q.id === id), c = COLORS[id][1];
-      out.push(S('path', { d, class: `w${off}`, stroke: c }), S('circle', { cx: x(v.time), cy: y(v.value[id]), r: 3.6, fill: c, class: off }));
+      out.push(S('path', { d, class: `w${id === 'double' ? ' twin' : ''}${off}`, stroke: c }), ...(id === 'double' ? [S('path', { d, class: `core${off}` })] : []), S('circle', { cx: x(v.time), cy: y(v.value[id]), r: 3.6, fill: c, class: off }));
       const mark = S('g', { class: off, transform: `translate(${W - R + 9} ${e.y - 10}) scale(${20 / 48})`, style: `--c:${c};--d:${COLORS[id][2]};--p:#fff` }); mark.innerHTML = svg(id).replace('<svg viewBox="0 0 48 48"', '<svg width="48" height="48" viewBox="0 0 48 48"'); out.push(mark);
       if (!small) out.push(S('text', { x: W - R + 35, y: e.y + 4.5, class: off }, usd(v.value[id])));
     }

@@ -1,4 +1,4 @@
-/* Les neuf robots sous une seule forme : poche, départ, achats en cours, trades, courbe. Ne décide de rien et n'écrit rien :
+/* Tous les robots sous une seule forme : poche, départ, achats en cours, trades, courbe. Ne décide de rien et n'écrit rien :
    l'arène et le robot de panique se recalculent avec les prix publics ; Trading et Fougue sont lus dans la mémoire de cet appareil. */
 (function (root) {
   'use strict';
@@ -6,13 +6,20 @@
   const FOUGUE_START = 1000, TRADING_START = 10000;
   /** Ceux de l'arène ont le même départ ; les autres ont leur propre page. `what` : ce que fait le robot, en une phrase. */
   const LIST = [
-    ...A.ROBOTS.map((r) => ({ id: r.id, name: r.name, what: r.how, href: `arene.html#${r.id}`, place: 'Arène' })),
+    ...A.ROBOTS.map((r) => ({ id: r.id, name: r.name, tag: { double: 'Double' }[r.id] ?? r.name, what: r.how, href: `arene.html#${r.id}`, place: 'Arène' })),
     { id: 'panique', name: 'Panique', what: 'Achète les memecoins connus pendant une panique, et revend une heure après.', href: 'panique.html', place: 'Panique' },
     { id: 'fougue', name: 'Fougue', what: 'Achète des memecoins tout neufs, si leur score est bon.', href: 'memecoins.html', place: 'Memecoins neufs' },
     { id: 'trading', name: 'Trading', what: 'Applique tes règles sur BTC, ETH, SOL, DOGE et SHIB.', href: 'trading.html', place: 'Trading' },
   ];
 
-  /** Les six de l'arène. `s` : le compte, déjà avancé à maintenant ; `price` : le prix du moment ; `now` : l'heure de Binance. */
+  /** Trois groupes. Reçus : ils ont gagné à un examen dont les conditions étaient écrites avant (reports/memecoins/). */
+  const GROUPS = [
+    { id: 'recus', name: 'Reçus à l\'examen', say: 'Ils ont gagné sur 13 mois de prix gardés à part. Ils attendent une chute du marché pour acheter.', ids: ['eleve', 'double', 'panique'] },
+    { id: 'temoins', name: 'Pour comparer', say: 'Ils tradent sans arrêt, sans avantage. Ils montrent ce que coûtent les frais.', ids: ['radar', 'fusee', 'plongeur', 'surfeur', 'de'] },
+    { id: 'appareil', name: 'Sur cet appareil', say: 'Ils ne jouent que quand leur page est ouverte.', ids: ['fougue', 'trading'] },
+  ];
+
+  /** Ceux de l'arène. `s` : le compte, déjà avancé à maintenant ; `price` : le prix du moment ; `now` : l'heure de Binance. */
   function arena(s, price, now) {
     return Object.fromEntries(A.ROBOTS.map((robot, k) => {
       const r = s.robots[robot.id], rule = A.own(robot), since = robot.since ?? s.from;
@@ -60,8 +67,8 @@
   const gain = (a) => a.value / a.start - 1;
   /** Du meilleur au pire. Ceux qui n'ont pas encore joué viennent après. */
   const played = (a) => !!a && !a.soon && (a.n > 0 || a.open.length > 0);
-  const rank = (all) => LIST.map((r) => r.id).sort((a, b) => played(all[b]) - played(all[a]) || (played(all[a]) ? gain(all[b]) - gain(all[a]) : !!all[b] - !!all[a]) || 0);
+  const rank = (all, ids = LIST.map((r) => r.id)) => [...ids].sort((a, b) => played(all[b]) - played(all[a]) || (played(all[a]) ? gain(all[b]) - gain(all[a]) : !!all[b] - !!all[a]) || 0);
 
-  const api = { LIST, arena, panic, fougue, trading, held, gain, played, rank, KEYS: { fougue: 'fougue-v1', trading: 'panneau-bot-v1' } };
+  const api = { LIST, GROUPS, arena, panic, fougue, trading, held, gain, played, rank, KEYS: { fougue: 'fougue-v1', trading: 'panneau-bot-v1' } };
   if (node) module.exports = api; else root.Comptes = api;
 })(typeof window === 'undefined' ? globalThis : window);
