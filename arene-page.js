@@ -248,18 +248,16 @@
   function source(x) { play = x; live = x ?? real; known = fresh = null; logged = order = ''; line.length = 0; talk = pick ? talk : null; prices = {}; document.body.classList.toggle('replaying', !!x); $('bar').hidden = !x; ticked = Date.now(); dirty = true; }
   const jump = (t) => { play.go(t); known = null; line.length = 0; if (!pick) talk = null; ticked = Date.now(); dirty = true; };
   async function replay(i) {
-    const x = DAYS[i], mine = ++opening, b = $('watch'), { from, last } = R.span(x), ticks = R.ticksOf(x, PAST);
+    const x = DAYS[i], mine = ++opening, b = $('watch'), { first, last } = R.span(x);
     b.disabled = true; put(b, 'Je relis les prix…');
     try {
-      const at = cache?.x === x ? cache.at : await X.bars(Object.keys(ticks), from, last, (p) => { if (mine === opening) put(b, `Je relis les prix : ${Math.round(100 * p)} %`); });
-      if (at.size < (last - from) / TURN * 0.9) throw new Error('prix manquants');
-      cache = { x, at };
+      if (cache?.x !== x) { const r = await fetch(R.nameOf(x), { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error(`fichier : ${r.status}`); cache = { x, data: await r.json() }; }
       if (mine === opening) {
-        source(R.open(x, ticks, at));
+        source(R.open(x, R.unpack(cache.data, R.ticksOf(x, PAST), first, last)));
         $('marks').replaceChildren(...play.marks.map(({ t, kind, gain: g }) => { const e = make('i', kind === 'achat' ? '' : g < 0 ? 'perte' : 'vente'); e.style.left = `${100 * (t - play.first) / (play.last - play.first)}%`; return e; }));
         scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       }
-    } catch { put('pastkey', 'Binance ne répond pas : réessaie dans un instant.'); }
+    } catch { cache = null; put('pastkey', 'Les prix de ce jour-là ne se chargent pas : réessaie dans un instant.'); }
     if (mine === opening) { b.disabled = false; put(b, 'Revoir cette chute'); }
   }
   const backToLive = () => { opening++; source(null); };
