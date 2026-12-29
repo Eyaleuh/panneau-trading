@@ -55,7 +55,7 @@
   { let d = 'M0 14V7'; for (let x = 0; x < 1600; x += 50) d += `q12.5 -7 25 0t25 0`; for (const p of document.querySelectorAll('.swell path')) p.setAttribute('d', `${d}V14z`); }
   const divers = {}, tags = {}, rows = {}, groups = {};
   for (const g of GROUPS) {
-    const zone = make('li'), box = make('section'), list = make('ol'); zone.append(make('b', '', g.name)); $('zones').append(zone); box.append(make('h3', '', g.name), make('p', 'dim', g.say), list); $('list').append(box); groups[g.id] = { zone, list };
+    const zone = make('li'), box = make('section'), list = make('ol'); zone.append(make('b', '', g.name)); $('zones').append(zone); box.append(make('h3', '', g.name), make('p', 'dim', g.say)); if (g.link) { const a = make('a', 'again', g.link[1]); a.href = g.link[0]; box.append(a); } box.append(list); $('list').append(box); groups[g.id] = { zone, list };
   }
   IDS.forEach((id, i) => {
     const li = make('li', id), a = make('a'), bob = make('span', 'bob'), c = COLORS[id][0]; a.href = BY[id].href; li.style.setProperty('--wait', `${(-0.7 * i).toFixed(1)}s`);

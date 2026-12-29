@@ -39,6 +39,8 @@
   const pocket = () => ({ cash: RULE.start, open: [], wanted: null, n: 0, wins: 0, ends: { objectif: 0, stop: 0, heure: 0, retrait: 0 }, last: [], ko: null });
   /** `ticks` : {PEPE: cran de prix}. `m` : ce que le robot retient de chaque crypto : 13 prix et 12 volumes de 5 minutes, 24 prix et 24 volumes d'une heure. */
   const fresh = (ticks) => join({ v: 1, from: RULE.opened, t: null, ticks: { ...ticks }, m: {}, robots: {}, curve: [] });
+  /** Ce robot est-il déjà entré ? `s.all` : tous jouent, pour revoir une chute d'avant leur arrivée (arene-revoir.js). */
+  const entered = (s, since, now) => s.all || now >= (since ?? 0);
   /** Une poche pour chaque robot qui n'en a pas encore : un nouveau venu dans un compte déjà ouvert. */
   const join = (s) => { for (const { id } of ROBOTS) s.robots[id] ??= pocket(); return s; };
   /** Un compte avancé sans un robot après l'entrée de celui-ci a manqué ses achats : on ne peut plus s'en servir. À vérifier avant `join`. */
@@ -124,7 +126,7 @@
     const market = median(names.map((c) => F[c].r60)), out = {};
     for (const { id, pick, choose, since, slots = RULE.slots } of ROBOTS) {
       const r = s.robots[id], can = free(r, now);
-      if (r.ko || r.open.length >= slots || now < (since ?? 0) || skip.includes(id)) continue;
+      if (r.ko || r.open.length >= slots || !entered(s, since, now) || skip.includes(id)) continue;
       if (choose) { const c = choose({ s, now, F, names, free: can, out }); if (c) out[id] = c; continue; }
       let top = 0;
       for (const c of names) { const x = pick(F[c], market); if (x !== null && x > top && can(c)) { out[id] = c; top = x; } }
@@ -146,7 +148,7 @@
   /** La course : un point par tour sur 12 heures, puis un par heure sur 14 jours, puis un toutes les 6 heures. */
   function record(s, now) {
     if (now < s.from) return;
-    s.curve.push([now, ...ROBOTS.map(({ id, since }) => (now < (since ?? 0) ? null : +valueOf(s, s.robots[id]).toFixed(2)))]);
+    s.curve.push([now, ...ROBOTS.map(({ id, since }) => (entered(s, since, now) ? +valueOf(s, s.robots[id]).toFixed(2) : null))]);
     if (now % HOUR === 0) s.curve = s.curve.filter(([t], i) => !i || now - t <= 12 * HOUR || (t % HOUR === 0 && (now - t <= 14 * 24 * HOUR || t % (6 * HOUR) === 0)));
   }
 

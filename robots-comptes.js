@@ -14,7 +14,7 @@
 
   /** Trois groupes. Reçus : ils ont gagné à un examen dont les conditions étaient écrites avant (reports/memecoins/). */
   const GROUPS = [
-    { id: 'recus', name: 'Reçus à l\'examen', say: 'Ils ont gagné sur 13 mois de prix gardés à part. Ils attendent une chute du marché pour acheter.', ids: ['eleve', 'double', 'panique'] },
+    { id: 'recus', name: 'Reçus à l\'examen', say: 'Ils ont gagné sur 13 mois de prix gardés à part. Ils attendent une chute du marché pour acheter.', ids: ['eleve', 'double', 'panique'], link: ['arene.html#chutes', 'Les revoir pendant une vraie chute'] },
     { id: 'temoins', name: 'Pour comparer', say: 'Ils tradent sans arrêt, sans avantage. Ils montrent ce que coûtent les frais.', ids: ['radar', 'fusee', 'plongeur', 'surfeur', 'de'] },
     { id: 'appareil', name: 'Sur cet appareil', say: 'Ils ne jouent que quand leur page est ouverte.', ids: ['fougue', 'trading'] },
   ];

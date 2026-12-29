@@ -1,14 +1,14 @@
 /* L'écran de l'arène. Ne décide de rien : tous les achats et toutes les ventes viennent de arene.js. */
 (function () {
   'use strict';
-  const A = window.Arene, X = window.ArenePrix, E = window.Eleve, { svg, COLORS } = window.Robots, { TURN, MIN, HOUR, RULE, ROBOTS } = A, IDS = ROBOTS.map((r) => r.id);
+  const A = window.Arene, X = window.ArenePrix, E = window.Eleve, R = window.Revoir, PAST = window.Chutes, { svg, COLORS } = window.Robots, { TURN, MIN, HOUR, RULE, ROBOTS } = A, IDS = ROBOTS.map((r) => r.id);
   const $ = (id) => document.getElementById(id), nb = (text) => String(text).replace(/ ([%$:!?;])/g, '\u00a0$1');
   const put = (e, text) => { e = typeof e === 'string' ? $(e) : e; text = nb(text); if (e.textContent !== text) e.textContent = text; };
   const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = nb(text); return e; };
   const N = (d) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }), N0 = N(0), N1 = N(1), N2 = N(2), sig = new Intl.NumberFormat('fr-FR', { maximumSignificantDigits: 5 });
   const sign = (x) => (x > 0 ? '+' : x < 0 ? '−' : ''), usd = (x) => `${N2.format(x)} $`, gain = (x) => sign(+x.toFixed(2)) + usd(Math.abs(x)), pct = (x, d = 1) => `${sign(+(100 * x).toFixed(d))}${N(d).format(Math.abs(100 * x))} %`;
   const tone = (x) => (x >= 0.0005 ? 'up' : x <= -0.0005 ? 'down' : ''), plural = (n, w) => `${N0.format(n)} ${w}${n > 1 ? 's' : ''}`, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-  const when = (o) => { const f = new Intl.DateTimeFormat('fr-FR', o); return (t) => f.format(t); }, hour = when({ hour: '2-digit', minute: '2-digit' }), day = when({ day: 'numeric', month: 'short' }), full = when({ hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const when = (o) => { const f = new Intl.DateTimeFormat('fr-FR', o); return (t) => f.format(t); }, hour = when({ hour: '2-digit', minute: '2-digit' }), day = when({ day: 'numeric', month: 'short' }), full = when({ hour: '2-digit', minute: '2-digit', second: '2-digit' }), long = when({ day: 'numeric', month: 'long', year: 'numeric' });
   const left = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   const PUPILS = ['eleve', 'double'], SHORT = { double: 'Double' };                       // ceux qui ont appris et attendent une chute ; et les noms trop longs pour un téléphone
   const NAME = Object.fromEntries(ROBOTS.map((r) => [r.id, r.name])), SAY = { ...NAME, de: 'Le Dé' }, HOW = Object.fromEntries(ROBOTS.map((r) => [r.id, r.how]));
@@ -19,11 +19,12 @@
   const why = (id, f) => ({ radar: `volume × ${N0.format(f.x)}, prix encore calme`, fusee: `volume × ${N0.format(f.x)}, ${pct(f.r60)} en une heure`, plongeur: `${pct(f.r60)} en une heure`, eleve: `${pct(f.r60)} en une heure dans une chute du marché`, double: `${pct(f.r60)} en une heure dans une chute du marché`, surfeur: `${pct(f.r24, 0)} en un jour`, de: 'au hasard' })[id];
   const face = (id, dark) => { const e = make('span', 'face'), [c, l, d] = COLORS[id]; e.style.cssText = `--c:${dark ? c : l};--d:${d};--p:${id === 'de' && dark ? '#14211b' : '#fff'}`; e.innerHTML = svg(id); return e; };
 
-  let link = 'Connexion…', dirty = true, view = null, known = null, pick = null, span = 12, shown = innerWidth > 760 ? 16 : 10, talk = null, idle = 0, prices = {}, focusOut = null;
-  const live = X.live({
-    change(c, p) { dirty = true; if (c) { const old = prices[c]; if (old !== p) { if (old) floor.tick(c, p - old); prices[c] = p; } } },
+  let link = 'Connexion…', dirty = true, view = null, known = null, pick = null, span = 12, shown = innerWidth > 760 ? 16 : 10, talk = null, idle = 0, prices = {}, focusOut = null, play = null;            // `play` : une chute passée en cours de replay ; sinon, le direct
+  const real = X.live({
+    change(c, p) { if (play) return; dirty = true; if (c) { const old = prices[c]; if (old !== p) { if (old) floor.tick(c, p - old); prices[c] = p; } } },
     link(text) { if (text !== link) { link = text; dirty = true; } },
   });
+  let live = real;
 
   // --- Les robots au bord du terrain ------------------------------------------------------------------
 
@@ -74,7 +75,7 @@
     const names = Object.keys(can), market = names.length ? E.market(can, names) : null, aims = live.ready && time < t + TURN ? A.aim(s, t + TURN, can, undefined, ROBOTS.filter((r) => r.choose).map((r) => r.id)) : {}, value = Object.fromEntries(IDS.map((id) => [id, A.valueOf(s, s.robots[id], price)]));
     if (market) market.now = E.moment(market);                               // le Dé, Élève et Élève double ne choisissent qu'à la fin du tour
     const open = IDS.flatMap((id) => s.robots[id].open.map((p) => { const q = price(p.c) ?? p.p; return { id, p, q, move: q / p.p - 1, r: A.worth(s, p, q) / p.k - 1, due: p.t + OWN[id].hold * MIN }; }));
-    const late = (id) => (time < (SINCE[id] ?? 0) ? 1 : 0);                      // pas encore entré : en bas du classement
+    const late = (id) => (!s.all && time < (SINCE[id] ?? 0) ? 1 : 0);                      // pas encore entré : en bas du classement
     return { time, end: t + TURN, s, F, aims, market, value, open, late, order: [...IDS].sort((a, b) => late(a) - late(b) || value[b] - value[a] || IDS.indexOf(a) - IDS.indexOf(b)) };
   }
 
@@ -97,7 +98,8 @@
     const now = Date.now();
     if (!v) return link ? `${link}${/[.…]$/.test(link) ? '' : '. Je réessaie.'}` : 'J\'ouvre l\'arène…';
     if (!live.ready) return `Je rattrape les derniers tours : ${Math.round(100 * live.progress)} %`;
-    if (link) return `${link}. Les robots rattraperont les tours manqués.`;
+    if (play && !play.on && play.t >= play.last) return `Fin de la chute. Élève double : ${gain(v.value.double - RULE.start)}. Élève : ${gain(v.value.eleve - RULE.start)}.`;
+    if (link && !play) return `${link}. Les robots rattraperont les tours manqués.`;
     if (talk && now < talk.till && !(talk.id === undefined && line.length && now > talk.from + 2500)) return talk.text;
     if (line.length) { const x = line.shift(); talk = { text: x.text, from: now, till: now + (line.length ? 3500 : 8000) }; return talk.text; }
     const names = Object.entries(v.aims), first = v.order[0], best = v.value[first], held = [...v.open].sort((a, b) => b.r - a.r)[0], moving = Object.values(v.F).filter((f) => Math.abs(f.r60) >= 0.02).length;
@@ -131,7 +133,7 @@
       const cls = `bot ${id} ${r.ko || v.late(id) ? 'dort' : n ? 'tient' : 'cherche'}`, bot = t.face.firstChild;
       if (bot.getAttribute('class') !== cls) bot.setAttribute('class', cls);
     });
-    put('since', `départ le ${when({ day: 'numeric', month: 'long' })(v.s.from)}`);
+    put('since', play ? 'poches neuves' : `départ le ${when({ day: 'numeric', month: 'long' })(v.s.from)}`);
   }
 
   function positions(v) {
@@ -207,13 +209,82 @@
   for (const b of $('spans').children) b.onclick = () => { span = +b.dataset.span; for (const o of $('spans').children) o.setAttribute('aria-pressed', String(o === b)); draw(); };
   new ResizeObserver(() => draw()).observe($('plot'));
 
+  // --- Revoir une chute passée ------------------------------------------------------------------------
+
+  const DAYS = PAST.days, won = (l) => l.filter((x) => x.double.gain > 0).length;
+  let picked = DAYS.length - 1, opening = 0, cache = null;
+  /** Une barre par chute : ce qu'Élève double en a fait, avec une poche neuve. */
+  function falls() {
+    const svgEl = $('falls'), n = DAYS.length, frame = $('scroll'), W = Math.max(frame.clientWidth - 36, n * 13), H = 230;
+    if (frame.clientWidth < 50) return;
+    svgEl.style.width = `${W}px`; svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const top = 16, bottom = H - 30, all = DAYS.map((x) => x.double.gain), hi = Math.max(0, ...all), lo = Math.min(0, ...all), y = (v) => top + (hi - v) / (hi - lo) * (bottom - top), w = W / n, thick = Math.min(26, Math.max(6, w - 4)), out = [];
+    let last = -99;
+    DAYS.forEach((x, i) => {
+      const g = x.double.gain, a = y(Math.max(0, g)), h = Math.max(1.5, Math.abs(y(g) - y(0))), mid = i * w + w / 2, month = x.d.slice(0, 7);
+      out.push(S('rect', { class: `${g >= 0 ? 'up' : 'down'}${i === picked ? ' on' : ''}`, x: (mid - thick / 2).toFixed(1), y: a.toFixed(1), width: thick.toFixed(1), height: h.toFixed(1), rx: 3 }));
+      if (i === picked) out.push(S('path', { class: 'pick', d: `M${mid.toFixed(1)} ${(g >= 0 ? a - 4 : a + h + 4).toFixed(1)}l-5 ${g >= 0 ? -7 : 7}h10z` }));
+      if ((!i || month !== DAYS[i - 1].d.slice(0, 7)) && i * w - last > 62) { last = i * w; out.push(S('text', { x: (i * w + 2).toFixed(1), y: H - 8 }, monthOf(x.a))); }
+    });
+    out.push(S('line', { class: 'axis', x1: 0, x2: W, y1: y(0), y2: y(0) })); svgEl.replaceChildren(...out);
+  }
+  const monthOf = (t) => when({ month: 'short', year: '2-digit' })(t).replace('.', '');
+  function select(i) {
+    picked = clamp(i, 0, DAYS.length - 1);
+    const x = DAYS[picked], p = make('p');
+    p.textContent = nb(`Élève double, le ${long(x.a)} à ${hour(x.a)} : ${plural(x.double.n, 'achat')}${x.double.stops ? `, ${plural(x.double.stops, 'stop')}` : ''}. Élève : ${gain(x.eleve.gain)} en ${plural(x.eleve.n, 'achat')}.`);
+    $('picked').replaceChildren(make('strong', tone(x.double.gain / RULE.start), gain(x.double.gain)), p); $('prev').disabled = picked === 0; $('after').disabled = picked === DAYS.length - 1; falls();
+    const w = $('falls').getBoundingClientRect().width / DAYS.length, at = (picked + 0.5) * w, frame = $('scroll'), seen = frame.clientWidth; if (at < frame.scrollLeft + 30 || at > frame.scrollLeft + seen - 40) frame.scrollLeft = at - seen / 2;      // la barre choisie reste visible
+  }
+  const extreme = (better) => DAYS.reduce((b, x, i) => (better(x.double.gain, DAYS[b].double.gain) ? i : b), 0);
+  $('falls').addEventListener('click', (e) => { const r = $('falls').getBoundingClientRect(); select(Math.floor((e.clientX - r.left) / r.width * DAYS.length)); });
+  $('prev').onclick = () => select(picked - 1); $('after').onclick = () => select(picked + 1); $('best').onclick = () => select(extreme((a, b) => a > b)); $('bad').onclick = () => select(extreme((a, b) => a < b));
+  put('score', `${won(DAYS)} gagnantes sur ${DAYS.length}`);
+  put('pastkey', `Ce qu'Élève double a gagné ou perdu à chaque chute du marché, avec 1 000 $ fictifs au départ de chacune. Ses leçons s'arrêtent en octobre 2025 : il n'avait jamais vu ces prix. Dans le replay, les prix sont les vrais toutes les 5 minutes ; entre deux, le mouvement est dessiné.`);
+
+  const SPEEDS = [['Lent', 1], ['Normal', 4], ['Rapide', 12]];         // minutes de marché par seconde
+  $('speeds').replaceChildren(...SPEEDS.map(([name, v]) => { const b = make('button', '', name); b.onclick = () => { play.speed = v; dirty = true; }; b.dataset.v = v; return b; }));
+  /** Change de source : le direct, ou une chute. Rien de l'ancienne ne doit rester à l'écran. */
+  function source(x) { play = x; live = x ?? real; known = fresh = null; logged = order = ''; line.length = 0; talk = pick ? talk : null; prices = {}; document.body.classList.toggle('replaying', !!x); $('bar').hidden = !x; ticked = Date.now(); dirty = true; }
+  const jump = (t) => { play.go(t); known = null; line.length = 0; if (!pick) talk = null; ticked = Date.now(); dirty = true; };
+  async function replay(i) {
+    const x = DAYS[i], mine = ++opening, b = $('watch'), { from, last } = R.span(x), ticks = R.ticksOf(x, PAST);
+    b.disabled = true; put(b, 'Je relis les prix…');
+    try {
+      const at = cache?.x === x ? cache.at : await X.bars(Object.keys(ticks), from, last, (p) => { if (mine === opening) put(b, `Je relis les prix : ${Math.round(100 * p)} %`); });
+      if (at.size < (last - from) / TURN * 0.9) throw new Error('prix manquants');
+      cache = { x, at };
+      if (mine === opening) {
+        source(R.open(x, ticks, at));
+        $('marks').replaceChildren(...play.marks.map(({ t, kind, gain: g }) => { const e = make('i', kind === 'achat' ? '' : g < 0 ? 'perte' : 'vente'); e.style.left = `${100 * (t - play.first) / (play.last - play.first)}%`; return e; }));
+        scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }
+    } catch { put('pastkey', 'Binance ne répond pas : réessaie dans un instant.'); }
+    if (mine === opening) { b.disabled = false; put(b, 'Revoir cette chute'); }
+  }
+  const backToLive = () => { opening++; source(null); };
+  $('watch').onclick = () => replay(picked); $('back').onclick = backToLive;
+  const toPast = () => { $('past').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('watch').focus({ preventScroll: true }); };
+  $('rewind').onclick = toPast; if (location.hash === '#chutes') requestAnimationFrame(toPast);
+  $('play').onclick = () => { if (!play.on && play.t >= play.last) jump(play.first); play.on = !play.on; ticked = Date.now(); dirty = true; };
+  $('next').onclick = () => { const m = play.marks.find((q) => q.t > play.t + 1000); if (m) jump(m.t + 20000); };
+  $('seek').oninput = (e) => jump(play.first + e.target.value / 1000 * (play.last - play.first));
+  document.addEventListener('keydown', (e) => { if (play && e.key === 'Escape') backToLive(); });
+  function controls() {
+    if (!play) return;
+    const part = (play.t - play.first) / (play.last - play.first); $('seek').value = 1000 * part; $('seek').style.setProperty('--at', `${100 * part}%`); $('seek').setAttribute('aria-valuetext', `${day(play.t)} à ${hour(play.t)}`); put('at', `${day(play.t)} ${hour(play.t)}`);
+    $('play').setAttribute('aria-label', play.on ? 'Pause' : 'Lecture'); $('playicon').setAttribute('d', play.on ? 'M8 5V19M16 5V19' : 'M8 5L19 12L8 19Z'); $('next').disabled = !play.marks.some((q) => q.t > play.t + 1000);
+    for (const b of $('speeds').children) b.setAttribute('aria-pressed', String(+b.dataset.v === play.speed));
+  }
+  new ResizeObserver(() => select(picked)).observe($('scroll'));
+
   // --- L'affichage -----------------------------------------------------------------------------------
 
   function draw() {
-    const v = view = present(), ok = v && live.ready && !link;
+    const v = view = present(), ok = v && live.ready && !link && !play;
     document.body.classList.toggle('catching', !!v && !live.ready);             // pendant le rattrapage, les montants sont encore provisoires : ils sont pâles
-    $('status').className = ok ? 'on' : link && link !== 'Connexion…' ? 'off' : ''; put('state', ok ? 'En direct' : link || 'Je rattrape…');
-    const text = sayOf(v); put('say', text); $('say').className = ok || link ? '' : 'dimmed';
+    $('status').className = play ? 'again' : ok ? 'on' : link && link !== 'Connexion…' ? 'off' : ''; put('state', play ? `Replay du ${long(play.first)}` : ok ? 'En direct' : link || 'Je rattrape…');
+    const text = sayOf(v); put('say', text); $('say').className = ok || link || play ? '' : 'dimmed'; controls();
     if (!v) return;
     news(v); ranking(v); positions(v); trades(v); race(v);
     floor.show({ F: v.F, aims: v.aims, market: v.market, pick, held: v.open.map((o) => ({ id: o.id, c: o.p.c, r: o.r, text: nb(pct(o.r)) })) });
@@ -221,19 +292,20 @@
   }
   if (IDS.includes(location.hash.slice(1))) choose(location.hash.slice(1));                 // ouverte depuis la page de tous les robots
   addEventListener('hashchange', () => { const id = location.hash.slice(1); if (IDS.includes(id) && id !== pick) choose(id); });
-  let drawn = 0;
+  let drawn = 0, ticked = 0;
   setInterval(() => {
     const now = Date.now(), time = live.time();
-    put('clock', live.ready ? full(time) : '');
+    put('clock', play ? hour(time) : live.ready ? full(time) : '');
+    if (play) { if (play.on) { play.tick(Math.min(1000, now - ticked)); dirty = true; } ticked = now; }
     if (view && live.ready) { const rest = view.end - time; put('left', rest > 0 ? left(rest) : '…'); $('turn').className = rest < 30000 ? 'soon' : ''; $('pace').style.width = `${clamp(100 - 100 * rest / TURN, 0, 100).toFixed(2)}%`; }
     if (document.hidden) return;
-    if (dirty && now - drawn > 240 || now - drawn > 1000) { dirty = false; drawn = now; draw(); }
+    if (dirty && now - drawn > (play ? 110 : 240) || now - drawn > 1000) { dirty = false; drawn = now; draw(); }
   }, 120);
 
   document.addEventListener('visibilitychange', () => {
     clearTimeout(focusOut);
-    if (document.hidden) focusOut = setTimeout(() => { live.sleep(); known = null; line.length = 0; }, 20000); else { live.wake(); dirty = true; }
+    if (document.hidden) focusOut = setTimeout(() => { real.sleep(); known = null; line.length = 0; if (play) play.on = false; }, 20000); else { real.wake(); ticked = Date.now(); dirty = true; }
   });
-  window.addEventListener('pageshow', () => live.wake());
-  window.Page = { live, get view() { return view; }, dots: () => [...floor.dots].map(([c, d]) => [c, d.x, d.y]) };                       // pour les essais
+  window.addEventListener('pageshow', () => real.wake());
+  window.Page = { live: real, get play() { return play; }, get view() { return view; }, dots: () => [...floor.dots].map(([c, d]) => [c, d.x, d.y]) };                       // pour les essais
 })();
