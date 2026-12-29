@@ -17,7 +17,7 @@
   });
   /** `pick` : la note d'une crypto pour ce robot, ou null si elle ne l'intéresse pas ; il achète la mieux notée. `choose` : un choix qui demande de tout regarder.
       Un robot peut avoir sa propre revente (`goal`, `stop`, `hold`), son nombre d'achats à la fois et par tour (`slots`, `per`), et entrer plus tard (`since`). */
-  const TAUGHT = { goal: Infinity, stop: ELEVE.RULE.stop, hold: ELEVE.RULE.hold, choose: (all) => ELEVE.choose(all, RULE.traded) };
+  const taught = ({ hour, five } = ELEVE.RULE) => ({ goal: Infinity, stop: ELEVE.RULE.stop, hold: ELEVE.RULE.hold, hour, five, choose: (all) => ELEVE.choose(all, RULE.traded, { hour, five }) });      // ceux qui ont les leçons d'Élève : `hour` et `five`, la chute du marché qu'ils attendent
   const ROBOTS = [
     { id: 'radar', name: 'Radar', how: 'Achète quand le volume explose, avant que le prix bouge.', pick: (f) => (f.x15 >= 10 && Math.abs(f.r60) <= 0.015 ? f.x15 : null) },
     { id: 'fusee', name: 'Fusée', how: 'Achète quand le volume explose et que le prix monte.', pick: (f) => (f.x60 >= 5 && f.r60 >= 0.03 && f.r60 <= 0.15 && f.r5 >= 0 ? f.x60 : null) },
@@ -27,9 +27,13 @@
       const l = out.fusee ? names.filter((c) => free(c) && c !== out.fusee) : [];
       return l.length ? l[Math.floor(chance(now) * l.length)] : null;
     } },
-    { id: 'eleve', name: 'Élève', how: 'Attend une chute de tout le marché, puis achète la crypto que ses leçons préfèrent.', since: Date.UTC(2026, 11, 28, 22), ...TAUGHT },
-    { id: 'double', name: 'Élève double', how: 'Comme Élève, mais achète ses deux cryptos préférées à la fois.', since: Date.UTC(2026, 11, 29, 12), ...TAUGHT, slots: 10, per: 2 },
+    { id: 'eleve', name: 'Élève', how: 'Attend une chute de tout le marché, puis achète la crypto que ses leçons préfèrent.', since: Date.UTC(2026, 11, 28, 22), ...taught() },
+    { id: 'double', name: 'Élève double', how: 'Comme Élève, mais achète ses deux cryptos préférées à la fois.', since: Date.UTC(2026, 11, 29, 12), ...taught(), slots: 10, per: 2 },
+    // Le seul que la page montre (bot.html). Le propriétaire le voulait un peu plus actif : reports/memecoins/arene/eleve/rythme.md
+    { id: 'fougue', name: 'Fougue', how: 'Comme Élève double, mais dès que le marché perd 2 % en une heure.', since: Date.UTC(2026, 11, 29, 16, 5), ...taught({ hour: -0.02, five: -0.008 }), slots: 10, per: 2 },
   ];
+  /** La dernière nouveauté que ce programme connaît : une leçon, ou l'entrée d'un robot. Une page ouverte avant elle se recharge. */
+  const NEWS = Math.max(ELEVE.LAST, ...ROBOTS.map((r) => r.since ?? 0));
   const sum = (a, n = a.length) => { let s = 0; for (let i = a.length - n; i < a.length; i++) s += a[i]; return s; };
   const median = (a) => { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
   /** Un nombre au hasard entre 0 et 1, toujours le même pour le même tour. */
@@ -44,7 +48,7 @@
   /** Une poche pour chaque robot qui n'en a pas encore : un nouveau venu dans un compte déjà ouvert. */
   const join = (s) => { for (const { id } of ROBOTS) s.robots[id] ??= pocket(); return s; };
   /** Un compte avancé sans un robot après l'entrée de celui-ci a manqué ses achats : on ne peut plus s'en servir. À vérifier avant `join`. */
-  const fits = (s) => ROBOTS.every(({ id, since }) => s.robots[id] || s.t + TURN < (since ?? s.from)) && (s.t + TURN < ELEVE.LAST || s.lesson >= ELEVE.LAST) && ELEVE.knows(s.t + 2 * TURN);      // même chose pour une leçon du mois qu'il ne connaissait pas, ou qu'on n'a plus
+  const fits = (s) => ROBOTS.every(({ id, since }) => s.robots[id] || s.t + TURN < (since ?? s.from)) && (s.t + TURN < NEWS || s.lesson >= NEWS) && ELEVE.knows(s.t + 2 * TURN);      // même chose pour une leçon du mois qu'il ne connaissait pas, ou qu'on n'a plus
 
   const costOf = (s, c, price) => RULE.fee + RULE.slip + (s.ticks[c] ?? 0) / price / 2;
   const worth = (s, p, price) => p.u * price * (1 - costOf(s, p.c, price));
@@ -100,7 +104,7 @@
       if (m.c.length > 13) m.c.shift(); if (m.v.length > 12) m.v.shift();
       if (full && m.v.length === 12) { m.hv.push(sum(m.v)); m.hc.push(b[3]); if (m.hv.length > 24) { m.hv.shift(); m.hc.shift(); } }
     }
-    s.t = t; s.lesson = ELEVE.LAST;
+    s.t = t; s.lesson = NEWS;
     decide(s, t + TURN);
     record(s, t + TURN);
     return s;
@@ -159,6 +163,6 @@
     return now;
   }
 
-  const api = { MIN, TURN, HOUR, RULE, ROBOTS, LESSON: ELEVE.LAST, fresh, join, fits, wants, step, during, facts, aim, glance, valueOf, worth, engaged, costOf, lastOf, median, chance, own };
+  const api = { MIN, TURN, HOUR, RULE, ROBOTS, LESSON: NEWS, fresh, join, fits, wants, step, during, facts, aim, glance, valueOf, worth, engaged, costOf, lastOf, median, chance, own };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.Arene = api;
 })(typeof window === 'undefined' ? globalThis : window);

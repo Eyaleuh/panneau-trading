@@ -1,14 +1,15 @@
-/* La page unique : Fougue, l'alien, et rien d'autre. Il joue le compte « Élève double » de l'arène (arene.js) : mêmes prix publics, même calcul sur tous
+/* La page unique : Fougue, l'alien, et rien d'autre. Son compte est l'un de ceux de l'arène (arene.js) : mêmes prix publics, même calcul sur tous
    les appareils et chez GitHub, même quand la page est fermée. Argent fictif : rien n'est acheté nulle part. La page ne décide de rien. */
 (function () {
   'use strict';
   const A = window.Arene, X = window.ArenePrix, E = window.Eleve, R = window.Revoir, PAST = window.Chutes, { TURN, MIN, HOUR, RULE, ROBOTS } = A;
-  const ID = 'double', BOT = ROBOTS.find((r) => r.id === ID), HOLD = A.own(BOT).hold * MIN, GOAL = 100 * E.RULE.hour, DAYS = PAST.days;
+  const ID = 'fougue', BOT = ROBOTS.find((r) => r.id === ID), HOLD = A.own(BOT).hold * MIN, GOAL = 100 * BOT.hour, DAYS = PAST.days;
   const $ = (id) => document.getElementById(id), nb = (text) => String(text).replace(/ ([%$:!?;])/g, '\u00a0$1'), put = (e, text) => { e = typeof e === 'string' ? $(e) : e; text = nb(text); if (e.textContent !== text) e.textContent = text; };
   const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = nb(text); return e; };
   const N = (d) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }), N1 = N(1), N2 = N(2), sign = (x) => (x > 0 ? '+' : x < 0 ? '−' : ''), usd = (x) => `${N2.format(x)} $`, gain = (x) => `${sign(+x.toFixed(2)) || '+'}${usd(Math.abs(x))}`;
   const pct = (x) => `${sign(+x.toFixed(1)) || '+'}${N1.format(Math.abs(x))} %`, tone = (x) => (x >= 0.005 ? 'up' : x <= -0.005 ? 'down' : ''), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), form = (o) => { const f = new Intl.DateTimeFormat('fr-FR', o); return (t) => f.format(t); };
   const hour = form({ hour: '2-digit', minute: '2-digit' }), short = form({ day: 'numeric', month: 'short' }), long = form({ day: 'numeric', month: 'long' }), full = form({ day: 'numeric', month: 'long', year: 'numeric' }), date = form({ dateStyle: 'short' });
+  const goal = pct(GOAL).replace(',0', ''), soon = (v) => !play && v.time < BOT.since;                                      // la chute qu'il attend ; et s'il n'est pas encore entré en jeu
   const list = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} et ${names.at(-1)}` : names[0]), minutes = (ms) => { const n = Math.max(1, Math.ceil(ms / MIN)); return `${n} minute${n > 1 ? 's' : ''}`; };
 
   let link = 'Connexion…', dirty = true, known = null, play = null, over = 0, next = DAYS.length - 1, busy = 0, liked = { s: null, list: [] }, sold = null;     // `play` : une chute passée en cours de replay ; sinon, le direct
@@ -53,6 +54,7 @@
     if (!play && link) return 'Je ne reçois plus les prix. Je réessaie…';
     if (v.r.ko !== null) return 'J\'ai trop perdu : il me reste moins de 100 $. J\'arrête d\'acheter.';
     if (play && over) { const g = play.end.robots[ID].last.reduce((z, x) => z + x.g, 0); return g >= 0 ? `Fini. Ce jour-là, j'ai gagné ${usd(g)}.` : `Fini. Ce jour-là, j'ai perdu ${usd(-g)}.`; }
+    if (soon(v)) return `Je commence à ${hour(BOT.since)}. En attendant, je regarde le marché.`;
     if (v.open.length) {
       const wait = minutes(Math.min(...v.open.map((p) => p.due)) - v.time), fresh = v.open.filter((p) => v.time - p.t < 3 * MIN).map((p) => p.c);
       if (fresh.length) return `Le marché chute ! J'achète ${list(fresh)}.`;
@@ -63,7 +65,7 @@
     if (!v.market) return 'J\'attends. Je regarde les prix.';
     const h = 100 * v.market.hour;
     if (h <= GOAL) return `Le marché a perdu ${N1.format(-h)} % en une heure, mais il ne tombe plus. J'attends encore.`;
-    if (h <= GOAL / 2) return `Ça baisse : ${pct(h)} en une heure. À ${pct(GOAL)}, j'achète !`;
+    if (h <= GOAL / 2) return `Ça baisse : ${pct(h)} en une heure. À ${goal}, j'achète !`;
     const l = model.scans.slice(0, 2).map((x) => x.sym);
     return `J'attends que le marché chute.${l.length > 1 ? ` Mes préférées en ce moment : ${list(l)}.` : ''}`;
   }
@@ -87,7 +89,7 @@
   /** Les deux repères, écrits par-dessus les bras : où en est le marché, et où il achète. */
   function signs(v) {
     if (!marks) return;
-    const h = v?.market ? 100 * v.market.hour : null; put('here', h === null ? '' : `${wide.matches ? 'Le marché' : 'Marché'} : ${pct(h)}`); put('buy', wide.matches ? `J'achète ici : ${pct(GOAL)}` : 'J\'achète ici'); $('here').hidden = h === null || v.open.length > 8; $('buy').hidden = !!v && v.open.length > 8;       // les bras prennent alors toute la place
+    const h = v?.market ? 100 * v.market.hour : null; put('here', h === null ? '' : `${wide.matches ? 'Le marché' : 'Marché'} : ${pct(h)}`); put('buy', wide.matches ? `J'achète ici : ${goal}` : 'J\'achète ici'); $('here').hidden = h === null || v.open.length > 8; $('buy').hidden = !!v && v.open.length > 8;       // les bras prennent alors toute la place
     $('here').style.transform = `translateY(${(marks.now + 15).toFixed(1)}px)`; $('buy').style.transform = `translateY(${(marks.goal - 15).toFixed(1)}px)`;
   }
   let marks = null, drawn = 0, ticked = 0;
@@ -105,7 +107,7 @@
     rows.push(...old.map((x) => [x.c, `${x.w === 'stop' ? 'Revendu en urgence' : 'Revendu'} ${at(x.e)}`, x.g]));
     while ($('trades').children.length > rows.length) $('trades').lastChild.remove();
     rows.forEach(([c, text, g], i) => { let li = $('trades').children[i]; if (!li) { li = make('li'); li.append(make('b'), make('span'), make('strong')); $('trades').append(li); } put(li.children[0], c); put(li.children[1], text); put(li.children[2], gain(g)); li.children[2].className = tone(g); });
-    put('logname', play ? 'Ses coups ce jour-là' : 'Ses derniers coups'); $('none').hidden = rows.length > 0; put('none', play ? 'Le replay commence une heure avant la chute.' : `Rien pour l'instant. Il joue depuis le ${long(BOT.since)}, et le marché n'a pas encore chuté.`);
+    put('logname', play ? 'Ses coups ce jour-là' : 'Ses derniers coups'); $('none').hidden = rows.length > 0; put('none', play ? 'Le replay commence une heure avant la chute.' : soon(v) ? `Rien pour l'instant. Il commence le ${long(BOT.since)} à ${hour(BOT.since)}, avec 1 000 $ fictifs.` : `Rien pour l'instant. Il joue depuis le ${long(BOT.since)}, et le marché n'a pas encore chuté.`);
   }
   /** Les achats et les ventes depuis la dernière image : un mot s'envole du jeton. */
   function news(v) {
@@ -138,9 +140,9 @@
     if (play) return source(null);
     const x = DAYS[next], mine = ++busy, { first, last } = R.span(x); $('again').disabled = true; put('hint', 'Je relis les prix de ce jour-là…');
     try {
-      const r = await fetch(R.nameOf(x), { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error(`fichier : ${r.status}`);
+      const r = await fetch(R.nameOf(x, 'revoir'), { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error(`fichier : ${r.status}`);
       const data = await r.json(); if (mine !== busy) return;
-      next = next ? next - 1 : DAYS.length - 1; const film = R.open(x, R.unpack(data, R.ticksOf(x, PAST), first, last)); film.go(Math.max(first, x.a - 12 * MIN)); film.stop = x.b + 10 * MIN; source(film);
+      next = next ? next - 1 : DAYS.length - 1; const film = R.open(x, R.unpack(data, R.ticksOf(x, PAST), first, last), [ID]); film.go(Math.max(first, x.a - 12 * MIN)); film.stop = x.b + 10 * MIN; source(film);
       if (!wide.matches) $('stage').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     } catch { put('hint', 'Ces prix ne se chargent pas. Réessaie dans un instant.'); }
     $('again').disabled = false;

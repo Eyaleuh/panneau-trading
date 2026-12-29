@@ -16,7 +16,7 @@
   }
 
   // Un fichier par chute, 40 fois plus léger que de tout relire chez Binance : ce que les robots ont en mémoire deux tours avant le départ, puis chaque bougie. Les prix y sont des nombres de crans.
-  const nameOf = (x) => `chutes/${new Date(x.a).toISOString().slice(0, 16).replace(/[:T]/g, '-')}.json`;
+  const nameOf = (x, folder = 'chutes') => `${folder}/${new Date(x.a).toISOString().slice(0, 16).replace(/[:T]/g, '-')}.json`;
   const price = (n, tick) => +(n * tick).toPrecision(12), apart = (l) => l.map((n, i) => (i ? n - l[i - 1] : n)), whole = (l) => { let z = 0; return l.map((n) => (z += n)); };
   /** Ce que les robots ont en mémoire deux tours avant le départ, après 24 heures pleines d'observation. `at` : Map(tour -> {PEPE: bougie}), depuis `from`. */
   function remember(x, ticks, at) { const { from, first } = span(x), s = A.fresh(ticks); s.from = first; for (let t = from; t < first - TURN; t += TURN) A.step(s, t, at.get(t) || {}); return s; }
@@ -42,7 +42,7 @@
   }
 
   /** Une chute, prête à être rejouée. `s` : la mémoire des robots deux tours avant le départ ; `at` : Map(tour -> {PEPE: bougie}). L'objet rendu se lit comme le direct (arene-prix.js) : s, now, ready, time(). */
-  function open(x, { s, at }) {
+  function open(x, { s, at }, who = ['eleve', 'double']) {
     const { first, last } = span(x), base = s; base.from = first; base.all = true;
     A.step(base, first - TURN, at.get(first - TURN) || {});                                   // ce tour-là finit au départ : les robots font leurs premiers choix
     const me = { x, first, last, ready: true, s: null, now: {}, t: first, on: true, speed: 4, time: () => me.t, progress: 1, marks: [] };
@@ -56,9 +56,9 @@
     };
     /** Avance de `ms` millisecondes à l'écran. `speed` : minutes de marché par seconde. */
     me.tick = (ms) => { if (!me.on) return; me.go(me.t + ms / 1000 * me.speed * MIN); if (me.t >= last) me.on = false; };
-    // Le résultat final, et les repères : chaque achat et chaque vente d'Élève et d'Élève double
+    // Le résultat final, et les repères : chaque achat et chaque vente de `who`
     me.go(last); const end = me.end = structuredClone(me.s), seen = new Map();
-    for (const id of ['eleve', 'double']) for (const q of end.robots[id].last) for (const [t, kind, g] of [[q.t, 'achat', 0], [q.e, 'vente', q.g]]) { const k = `${t} ${kind}`, m = seen.get(k) ?? { t, kind, gain: 0 }; m.gain += g; seen.set(k, m); }
+    for (const id of who) for (const q of end.robots[id].last) for (const [t, kind, g] of [[q.t, 'achat', 0], [q.e, 'vente', q.g]]) { const k = `${t} ${kind}`, m = seen.get(k) ?? { t, kind, gain: 0 }; m.gain += g; seen.set(k, m); }
     me.marks = [...seen.values()].sort((a, b) => a.t - b.t); me.go(first);
     return me;
   }

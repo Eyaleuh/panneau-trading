@@ -49,11 +49,11 @@
 
   /** L'état du marché que l'élève surveille : la crypto du milieu, en une heure et en 5 minutes. */
   const market = (F, names) => ({ hour: median(names.map((c) => F[c].r60)), five: median(names.map((c) => F[c].r5)) });
-  const moment = (m) => m.hour <= RULE.hour && m.five <= RULE.five;
+  const moment = (m, rule = RULE) => m.hour <= rule.hour && m.five <= rule.five;
 
-  /** Son choix à la fin d'un tour, ou null. */
-  function choose({ s, now, F, names, free }, floor) {
-    if (!moment(market(F, names))) return null;
+  /** Son choix à la fin d'un tour, ou null. `rule` : les seuils du marché, ceux d'Élève par défaut. */
+  function choose({ s, now, F, names, free }, floor, rule = RULE) {
+    if (!moment(market(F, names), rule)) return null;
     const own = clues(s.m, s.ticks, now, floor), lesson = lessonAt(now);
     let best = null, top = -Infinity;
     for (const c of names) if (own[c] && free(c)) { const x = note(own[c], lesson); if (x > top) { top = x; best = c; } }
