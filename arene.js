@@ -65,7 +65,7 @@
   function sell(s, r, p, t, price, why) {
     const g = worth(s, p, price) - p.k;
     r.open = r.open.filter((x) => x !== p); r.cash += g; r.n++; if (g > 0) r.wins++; r.ends[why]++;
-    r.last.push({ c: p.c, t: p.t, p: p.p, e: t, q: price, g, r: g / p.k, w: why, f: p.f }); if (r.last.length > 60) r.last.shift();
+    r.last.push({ c: p.c, t: p.t, p: p.p, e: t, q: price, g, r: g / p.k, w: why, f: p.f }); if (r.last.length > 130) r.last.shift();       // plus d'une journée : cinq à la fois, une heure au plus chacune
   }
   /** Achats décidés au tour d'avant, puis stops, puis objectifs. `done` : la bougie est finie. Sinon, seul ce qui est déjà certain : un objectif touché peut encore être suivi d'un stop. */
   function act(s, t, bars, done) {
