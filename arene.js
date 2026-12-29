@@ -31,11 +31,11 @@
     { id: 'double', name: 'Élève double', how: 'Comme Élève, mais achète ses deux cryptos préférées à la fois.', since: Date.UTC(2026, 11, 29, 12), ...taught(), slots: 10, per: 2 },
     // Le seul que la page montre (bot.html). Le propriétaire le veut actif, en direct : reports/memecoins/arene/eleve/rythme.md
     // Ses gros achats attendent une chute de 2 %. Ses petits (`small`), eux, ne s'arrêtent jamais : `stake` dollars chacun, vendus dès `goal` de gain net, au stop, ou après `hold` minutes ; `gap` minutes entre deux.
-    { id: 'fougue', name: 'Fougue', how: 'Achète et vend sans arrêt, par petits coups ; et en grand quand le marché chute.', since: Date.UTC(2026, 11, 29, 14, 30), ...taught({ hour: -0.02, five: -0.008 }), slots: 10, per: 2,
+    { id: 'fougue', name: 'Fougue', how: 'Achète et vend sans arrêt, par petits coups ; et en grand quand le marché chute.', since: Date.UTC(2026, 11, 29, 14, 10), ...taught({ hour: -0.02, five: -0.008 }), slots: 10, per: 2,
       small: { slots: 5, gap: 10, stake: 10, goal: 0.01, stop: 0.05, hold: 720, day: 2e6, half: 3e-4, spread: 2e-4 } },
   ];
   /** Ce qui a changé dans ce programme : un numéro toujours plus grand, et le moment à partir duquel les comptes en dépendent. Un compte avancé plus loin sans le savoir est refait ; une page ouverte avant se recharge. */
-  const CHANGES = [{ id: ELEVE.LAST, at: ELEVE.LAST }, { id: Date.UTC(2026, 11, 29, 16, 30), at: ROBOTS.at(-1).since }], NEWS = Math.max(...CHANGES.map((x) => x.id));
+  const CHANGES = [{ id: ELEVE.LAST, at: ELEVE.LAST }, { id: Date.UTC(2026, 11, 29, 16, 31), at: ROBOTS.at(-1).since }], NEWS = Math.max(...CHANGES.map((x) => x.id));
   const sum = (a, n = a.length) => { let s = 0; for (let i = a.length - n; i < a.length; i++) s += a[i]; return s; };
   const median = (a) => { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
   /** Un nombre au hasard entre 0 et 1, toujours le même pour le même tour. */
