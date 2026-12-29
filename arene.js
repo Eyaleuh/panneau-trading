@@ -44,7 +44,7 @@
   /** Une poche pour chaque robot qui n'en a pas encore : un nouveau venu dans un compte déjà ouvert. */
   const join = (s) => { for (const { id } of ROBOTS) s.robots[id] ??= pocket(); return s; };
   /** Un compte avancé sans un robot après l'entrée de celui-ci a manqué ses achats : on ne peut plus s'en servir. À vérifier avant `join`. */
-  const fits = (s) => ROBOTS.every(({ id, since }) => s.robots[id] || s.t + TURN < (since ?? s.from));
+  const fits = (s) => ROBOTS.every(({ id, since }) => s.robots[id] || s.t + TURN < (since ?? s.from)) && (s.t + TURN < ELEVE.LAST || s.lesson >= ELEVE.LAST);      // même chose pour une leçon du mois qu'il ne connaissait pas
 
   const costOf = (s, c, price) => RULE.fee + RULE.slip + (s.ticks[c] ?? 0) / price / 2;
   const worth = (s, p, price) => p.u * price * (1 - costOf(s, p.c, price));
@@ -100,7 +100,7 @@
       if (m.c.length > 13) m.c.shift(); if (m.v.length > 12) m.v.shift();
       if (full && m.v.length === 12) { m.hv.push(sum(m.v)); m.hc.push(b[3]); if (m.hv.length > 24) { m.hv.shift(); m.hc.shift(); } }
     }
-    s.t = t;
+    s.t = t; s.lesson = ELEVE.LAST;
     decide(s, t + TURN);
     record(s, t + TURN);
     return s;

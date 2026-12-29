@@ -1,8 +1,10 @@
 /* Élève, le robot qui a appris. Il attend une chute de tout le marché, puis achète la crypto que ses leçons notent le mieux.
-   Ses leçons (arene-lecon.js) viennent de 30 mois de prix, mai 2023 à octobre 2025 : reports/memecoins/arene/eleve/README.md. Elles ne changent plus. */
+   Ses premières leçons (arene-lecon.js) viennent de 30 mois de prix, mai 2023 à octobre 2025 : reports/memecoins/arene/eleve/README.md. Il réapprend ensuite chaque mois
+   (arene-lecon-mois.js), avec tout le passé connu : reports/memecoins/arene/eleve/reapprendre.md. Chaque leçon sert à partir d'une date fixe, la même sur tous les appareils. */
 (function (root) {
   'use strict';
-  const node = typeof module === 'object' && module.exports, LESSON = node ? require('./arene-lecon.js') : root.Lecon;
+  const node = typeof module === 'object' && module.exports, LESSONS = [{ ...(node ? require('./arene-lecon.js') : root.Lecon), from: 0 }, ...(node ? require('./arene-lecon-mois.js') : root.LeconsDuMois)];
+  const LAST = LESSONS.at(-1).from, lessonAt = (now) => LESSONS.findLast((l) => now >= l.from);        // la leçon en vigueur à cet instant
   const RULE = Object.freeze({ hour: -0.025, five: -0.01, stop: 0.15, hold: 60 });   // la moitié des cryptos ont perdu 2,5 % en une heure, et 1 % en 5 minutes ; revente une heure après, ou à -15 %
   const median = (a) => { if (!a.length) return 0; const b = Float64Array.from(a).sort(), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
 
@@ -31,10 +33,10 @@
   }
 
   /** La note d'une crypto : chaque arbre pose quelques questions et donne un avis ; la note est la somme des avis. */
-  function note(x) {
+  function note(x, lesson = LESSONS[0]) {
     const f = x.map(Math.fround);
     let s = 0;
-    for (const [ask, limit, yes, no, say] of LESSON.arbres) { let i = 0; while (i >= 0) i = f[ask[i]] <= limit[i] ? yes[i] : no[i]; s += say[-i - 1]; }
+    for (const [ask, limit, yes, no, say] of lesson.arbres) { let i = 0; while (i >= 0) i = f[ask[i]] <= limit[i] ? yes[i] : no[i]; s += say[-i - 1]; }
     return s;
   }
 
@@ -45,12 +47,12 @@
   /** Son choix à la fin d'un tour, ou null. */
   function choose({ s, now, F, names, free }, floor) {
     if (!moment(market(F, names))) return null;
-    const own = clues(s.m, s.ticks, now, floor);
+    const own = clues(s.m, s.ticks, now, floor), lesson = lessonAt(now);
     let best = null, top = -Infinity;
-    for (const c of names) if (own[c] && free(c)) { const x = note(own[c]); if (x > top) { top = x; best = c; } }
+    for (const c of names) if (own[c] && free(c)) { const x = note(own[c], lesson); if (x > top) { top = x; best = c; } }
     return best;
   }
 
-  const api = { RULE, clues, note, market, moment, choose };
+  const api = { RULE, LESSONS, LAST, lessonAt, clues, note, market, moment, choose };
   if (node) module.exports = api; else root.Eleve = api;
 })(typeof window === 'undefined' ? globalThis : window);

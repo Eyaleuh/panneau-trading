@@ -94,7 +94,7 @@ main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding
   <section id="race" class="card"><div class="top"><h2>La course</h2><div class="seg" id="spans"><button data-span="12" aria-pressed="true">12 heures</button><button data-span="0" aria-pressed="false">Depuis le départ</button></div></div><div id="plot"><svg id="lines" role="img" aria-label="La poche de chaque robot au fil du temps"></svg><div id="cross" class="tip" hidden></div></div></section>
   <section id="table" class="card"><div class="top"><h2>Classement</h2><span class="m" id="since"></span></div><ol id="ranks"></ol></section>
   <div id="side"><section id="open" class="card"><div class="top"><h2>En jeu</h2><span class="m" id="count"></span></div><ul id="held"></ul><p class="key" id="heldkey"><span>À gauche, il coupe</span><span>À droite, il encaisse</span></p></section>
-  <section id="hope" class="card"><div class="top"><h2>À quoi s'attendre</h2></div><p class="dim">J'ai rejoué les cinq premiers sur six anciens mois. Tous ont perdu, chaque mois. En moyenne, 1&nbsp;000&nbsp;$ sont devenus, un mois après&nbsp;:</p><table id="before"></table><p class="dim" style="margin-top:12px"><b style="color:var(--ink)">Élève</b> a appris sur 30 mois de prix, puis passé un examen sur 13 mois qu'il n'avait jamais vus&nbsp;: 1&nbsp;000&nbsp;$ sont devenus 1&nbsp;094&nbsp;$, en 71 trades. En décembre 2026, il a perdu 2&nbsp;%, en 6 trades.</p><p class="dim" style="margin-top:12px"><b style="color:var(--ink)">Élève double</b>, sur les mêmes mois&nbsp;: 1&nbsp;182&nbsp;$, en 142 trades. En décembre, il a perdu 3&nbsp;%, en 12 trades.</p></section></div>
+  <section id="hope" class="card"><div class="top"><h2>À quoi s'attendre</h2></div><p class="dim">J'ai rejoué les cinq premiers sur six anciens mois. Tous ont perdu, chaque mois. En moyenne, 1&nbsp;000&nbsp;$ sont devenus, un mois après&nbsp;:</p><table id="before"></table><p class="dim" style="margin-top:12px"><b style="color:var(--ink)">Élève</b> a appris sur 30 mois de prix, puis passé un examen sur 13 mois qu'il n'avait jamais vus&nbsp;: 1&nbsp;000&nbsp;$ sont devenus 1&nbsp;094&nbsp;$, en 71 trades. En décembre 2026, il a perdu 2&nbsp;%, en 6 trades.</p><p class="dim" style="margin-top:12px"><b style="color:var(--ink)">Élève double</b>, sur les mêmes mois&nbsp;: 1&nbsp;182&nbsp;$, en 142 trades. En décembre, il a perdu 3&nbsp;%, en 12 trades.</p><p class="dim" style="margin-top:12px">Depuis le 29 décembre 2026, tous les deux réapprennent chaque mois, avec les prix les plus récents.</p></section></div>
   <section id="past" class="card"><div class="top"><h2>Les chutes passées</h2><span class="m" id="score"></span></div>
   <div id="scroll" tabindex="0" aria-label="Chutes passées, à faire défiler"><svg id="falls" role="img" aria-label="Gain ou perte d'Élève double à chaque chute du marché, pour 1&nbsp;000&nbsp;$ fictifs"></svg></div>
   <div id="picked"></div>
@@ -108,13 +108,14 @@ main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding
   </div></section>
 </main>
 <script src="arene-lecon.js?v=de57e4ba"></script>
-<script src="arene-eleve.js?v=1ad78317"></script>
-<script src="arene.js?v=14968c31"></script>
+<script src="arene-lecon-mois.js?v=607a5f81"></script>
+<script src="arene-eleve.js?v=086d5018"></script>
+<script src="arene.js?v=327ab0c9"></script>
 <script src="arene-prix.js?v=e83dfd95"></script>
 <script src="arene-robots.js?v=c139f878"></script>
 <script src="arene-terrain.js?v=4e4c6d40"></script>
 <script src="arene-chutes.js?v=90ce2011"></script>
 <script src="arene-revoir.js?v=14fd0d1e"></script>
-<script src="arene-page.js?v=a794213f"></script>
+<script src="arene-page.js?v=2f32da03"></script>
 </body>
 </html>

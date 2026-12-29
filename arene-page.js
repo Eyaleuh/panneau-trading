@@ -240,7 +240,7 @@
   $('falls').addEventListener('click', (e) => { const r = $('falls').getBoundingClientRect(); select(Math.floor((e.clientX - r.left) / r.width * DAYS.length)); });
   $('prev').onclick = () => select(picked - 1); $('after').onclick = () => select(picked + 1); $('best').onclick = () => select(extreme((a, b) => a > b)); $('bad').onclick = () => select(extreme((a, b) => a < b));
   put('score', `${won(DAYS)} gagnantes sur ${DAYS.length}`);
-  put('pastkey', `Ce qu'Élève double a gagné ou perdu à chaque chute du marché, avec 1 000 $ fictifs au départ de chacune. Ses leçons s'arrêtent en octobre 2025 : il n'avait jamais vu ces prix. Dans le replay, les prix sont les vrais toutes les 5 minutes ; entre deux, le mouvement est dessiné.`);
+  put('pastkey', `Ce qu'Élève double a gagné ou perdu à chaque chute du marché, avec 1 000 $ fictifs au départ de chacune. Il joue avec ses leçons d'octobre 2025 : il n'avait jamais vu ces prix. Dans le replay, les prix sont les vrais toutes les 5 minutes ; entre deux, le mouvement est dessiné.`);
 
   const SPEEDS = [['Lent', 1], ['Normal', 4], ['Rapide', 12]];         // minutes de marché par seconde
   $('speeds').replaceChildren(...SPEEDS.map(([name, v]) => { const b = make('button', '', name); b.onclick = () => { play.speed = v; dirty = true; }; b.dataset.v = v; return b; }));
