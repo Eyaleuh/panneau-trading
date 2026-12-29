@@ -54,7 +54,7 @@
     if (Date.now() - news.t < 15000) return news.text;                         // ce qu'il vient de faire passe avant le reste
     const big = v.open.filter((p) => !p.s), sure = v.open.filter((p) => p.s && !p.old), h = v.market ? 100 * v.market.hour : 0, next = (l) => minutes(Math.min(...l.map((p) => p.due)) - v.time), [lead] = v.leads;
     if (big.length) return `Le marché a chuté : je tiens ${big.length} gros achat${big.length > 1 ? 's' : ''}. ${big.length > 1 ? 'Première revente' : 'Revente'} dans ${next(big)}.`;
-    if (h <= v.goal / 2) return `Ça baisse : ${pct(h)} en une heure. À ${goalOf(v)}, je mets tout mon argent !`;
+    if (h <= v.goal / 2) return `Ça baisse : ${pct(h)} en une heure. À ${goalOf(v)}, je mise le double de mon argent !`;
     if (sure.length) return sure.length > 1 ? `Je tiens ${sure.length} cryptos. Première revente dans ${next(sure)}.` : `Je tiens ${sure[0].c} : ${pct(100 * sure[0].r)}. Je la revends dans ${next(sure)}.`;
     if (v.time < NEXT.at) return `À ${hour(NEXT.at)}, je joue plus gros. En attendant, je continue mes petits achats.`;
     if (!lead || ring(lead) < 0.1) return 'Rien ne me plaît pour l\'instant. J\'attends le bon moment.';
@@ -106,7 +106,7 @@
       const bought = [], out = []; for (const [k, p] of known) if (!now.has(k)) { const x = v.r.last.findLast((z) => z.c === p.c && z.t === p.t && !!z.s === p.s); if (x) { scene.pop(keyOf(p), nb(gain(x.g)), tone(x.g)); out.push(x); } }
       for (const [k, p] of now) if (!known.has(k)) { bought.push(p); setTimeout(() => scene.pop(keyOf(p), 'Acheté', ''), 700); }
       const big = bought.filter((p) => !p.s), sold = out.map((x) => `${x.c} ${pct(100 * x.r)} (${gain(x.g)})`);
-      if (big.length) news = { t: Date.now(), text: `Le marché chute ! J'achète en grand : ${list(big.map((p) => p.c))}.` }; else if (out.length || bought.length) news = { t: Date.now(), text: [sold.length ? `Je vends ${list(sold)}.` : '', bought.length ? `${bought.every((p) => p.old) ? 'J\'achète' : 'Je suis sûr de moi : j\'achète'} ${list(bought.map((p) => p.c))}.` : ''].filter(Boolean).join(' ') };
+      if (big.length) news = { t: Date.now(), text: `Le marché chute ! J'achète en grand : ${list(big.map((p) => p.c))}.` }; else if (out.length || bought.length) news = { t: Date.now(), text: [sold.length > 2 ? `Je vends ${sold.length} cryptos : ${gain(out.reduce((z, x) => z + x.g, 0))} en tout.` : sold.length ? `Je vends ${list(sold)}.` : '', bought.length ? `${bought.every((p) => p.old) ? 'J\'achète' : 'Je suis sûr de moi : j\'achète'} ${list(bought.map((p) => p.c))}.` : ''].filter(Boolean).join(' ') };
     }
     known = live.ready ? now : null;
   }

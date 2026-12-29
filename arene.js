@@ -9,6 +9,7 @@
   const RULE = Object.freeze({
     start: 1000, part: 0.10, slots: 5, per: 1, least: 10,   // chaque robot : 1 000 $, 10 % de sa poche par achat, 5 achats à la fois, un seul achat par tour
     goal: 0.06, stop: 0.03, hold: 60,                    // revente : +6 %, -3 %, ou une heure après
+    lend: 1, rate: 0,                                    // combien de fois sa poche il peut engager, et ce que l'emprunt coûte à chaque ordre : ici, personne n'emprunte
     fee: 0.0010, slip: 0.0010,                           // à chaque ordre : frais de Binance et prix un peu moins bon, plus un demi-cran de prix
     again: 3 * HOUR,                                     // un robot ne rachète pas la même crypto avant 3 heures
     traded: 300000,                                      // seulement les cryptos qui ont échangé plus de 300 000 $ en 24 heures
@@ -32,14 +33,16 @@
     // Le seul que la page montre (bot.html). Le propriétaire le veut actif, en direct : reports/memecoins/arene/eleve/rythme.md
     // Le premier soir : de gros achats dès 2 % de chute, et des petits (`small`) sans arrêt : `stake` dollars chacun, vendus dès `goal` de gain net, au stop, ou après `hold` minutes ; `gap` minutes entre deux.
     // `then` : sa règle a changé à cette date, dans le même compte ; un achat garde la revente du jour où il a été fait. Le propriétaire veut de vrais bénéfices, avec du risque : reports/memecoins/arene/eleve/plus-fort.md
-    // Toute sa poche dans les fortes chutes, à partir de 3 % : cinq achats par tour, dix au plus. Entre les chutes, un achat d'un dixième de sa poche, seulement quand ses leçons sont sûres (`sure`).
+    // Dans les fortes chutes, à partir de 3 %, il mise le double de sa poche, dont la moitié empruntée (`lend`) : cinq achats par tour, quinze au plus. Intérêts : 0,002 % par heure (`rate`, sur l'achat et la vente).
+    // Un krach se compte sévèrement (`hard`) : un stop est servi à mi-chemin entre son prix et le plus bas de la bougie ; et si ce qui reste vaut moins de 5 % de ce qu'il tient, la plateforme vend tout.
+    // Entre les chutes, un achat sûr : seulement quand ses leçons dépassent leur niveau « sûr » (`sure`).
     { id: 'fougue', name: 'Fougue', how: 'Achète fort quand le marché chute, et quand ses leçons sont sûres d\'une crypto. Revend une heure après.', since: Date.UTC(2026, 11, 29, 14, 10), ...taught({ hour: -0.02, five: -0.008 }), slots: 10, per: 2,
       small: { slots: 5, gap: 10, stake: 10, goal: 0.01, stop: 0.05, hold: 720, day: 2e6, half: 3e-4, spread: 2e-4 },
-      then: [{ at: Date.UTC(2026, 11, 30, 1, 0), ...taught({ hour: -0.03, five: -0.01 }), per: 5,
+      then: [{ at: Date.UTC(2026, 11, 30, 1, 0), ...taught({ hour: -0.03, five: -0.01 }), per: 5, slots: 15, part: 2 / 15, lend: 2, rate: 0.00001, hard: true,
         small: { sure: true, slots: 5, gap: 5, part: 0.10, goal: Infinity, stop: ELEVE.RULE.stop, hold: ELEVE.RULE.hold, day: 2e6, half: 3e-4, spread: 2e-4 } }] },
   ];
   /** Ce qui a changé dans ce programme : un numéro toujours plus grand, et le moment à partir duquel les comptes en dépendent. Un compte avancé plus loin sans le savoir est refait ; une page ouverte avant se recharge. */
-  const CHANGES = [{ id: ELEVE.LAST, at: ELEVE.LAST }, { id: Date.UTC(2026, 11, 29, 16, 31), at: ROBOTS.at(-1).since }, { id: Date.UTC(2026, 11, 29, 22, 30), at: ROBOTS.at(-1).then[0].at }], NEWS = Math.max(...CHANGES.map((x) => x.id));
+  const CHANGES = [{ id: ELEVE.LAST, at: ELEVE.LAST }, { id: Date.UTC(2026, 11, 29, 16, 31), at: ROBOTS.at(-1).since }, { id: Date.UTC(2026, 11, 29, 23, 30), at: ROBOTS.at(-1).then[0].at }], NEWS = Math.max(...CHANGES.map((x) => x.id));
   const sum = (a, n = a.length) => { let s = 0; for (let i = a.length - n; i < a.length; i++) s += a[i]; return s; };
   const median = (a) => { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
   /** Un nombre au hasard entre 0 et 1, toujours le même pour le même tour. */
@@ -59,7 +62,7 @@
 
   /** Ce que coûte un ordre. Un petit achat ne touche que des cryptos très échangées : l'écart de prix y est mesuré, bien plus fin (reports/memecoins/arene/eleve/rythme.md). */
   const costOf = (s, c, price, spread) => RULE.fee + (spread ? Math.max(spread, (s.ticks[c] ?? 0) / price / 2) : RULE.slip + (s.ticks[c] ?? 0) / price / 2);
-  const worth = (s, p, price) => p.u * price * (1 - costOf(s, p.c, price, p.s));
+  const worth = (s, p, price) => p.u * price * (1 - costOf(s, p.c, price, p.s) - (p.i ?? 0));      // `i` : l'intérêt d'un achat fait avec de l'argent emprunté
   const held = (r) => r.open.reduce((n, p) => n + !p.s, 0);                    // ses gros achats en cours, sans les petits
   const engaged = (r) => r.open.reduce((z, p) => z + p.k, 0);
   /** Les achats décidés, dans l'ordre : `wanted`, puis `more` pour un robot qui en fait plusieurs par tour, puis le petit achat, `tiny`. */
@@ -77,25 +80,29 @@
 
   function sell(s, r, p, t, price, why) {
     const g = worth(s, p, price) - p.k;
-    r.open = r.open.filter((x) => x !== p); r.cash += g; r.n++; if (g > 0) r.wins++; r.ends[why]++;
+    r.open = r.open.filter((x) => x !== p); r.cash += g; r.n++; if (g > 0) r.wins++; r.ends[why] = (r.ends[why] ?? 0) + 1;
     r.last.push({ c: p.c, t: p.t, p: p.p, e: t, q: price, g, r: g / p.k, w: why, f: p.f, ...(p.s ? { s: 1 } : {}) }); if (r.last.length > 130) r.last.shift();       // plus d'une journée : cinq à la fois, une heure au plus chacune
   }
   /** Achats décidés au tour d'avant, puis stops, puis objectifs. `done` : la bougie est finie. Sinon, seul ce qui est déjà certain : un objectif touché peut encore être suivi d'un stop. */
   function act(s, t, bars, done) {
     for (const robot of ROBOTS) {
-      const r = s.robots[robot.id], { small } = own(robot, t);
+      const r = s.robots[robot.id], { small, part, lend, rate } = own(robot, t);
       for (const w of wants(r)) if (bars[w.c]) {
-        const price = bars[w.c][0], tiny = w === r.tiny ? small.spread : 0, k = Math.min(tiny ? small.stake ?? small.part * r.cash : RULE.part * r.cash, r.cash - engaged(r));
-        if (k >= RULE.least) r.open.push({ c: w.c, t, p: price, k, u: k / (price * (1 + costOf(s, w.c, price, tiny))), f: w.f, ...(tiny ? { s: tiny } : {}) });
+        const price = bars[w.c][0], tiny = w === r.tiny ? small.spread : 0, k = Math.min(tiny ? small.stake ?? small.part * r.cash : part * r.cash, lend * r.cash - engaged(r)), i = tiny ? 0 : rate;
+        if (k >= RULE.least) r.open.push({ c: w.c, t, p: price, k, u: k / (price * (1 + costOf(s, w.c, price, tiny) + i)), f: w.f, ...(tiny ? { s: tiny } : {}), ...(i ? { i } : {}) });
       }
       if (r.tiny && (done || bars[r.tiny.c])) r.tiny = null;
       if (r.wanted && (done || bars[r.wanted.c])) r.wanted = null;
       if (r.more?.length) r.more = done ? [] : r.more.filter((w) => !bars[w.c]);
+      if (done && lend > 1 && r.open.length) {                              // il a emprunté : la plateforme peut tout vendre, au pire prix de la bougie
+        const low = (p) => bars[p.c]?.[2] ?? lastOf(s, p.c) ?? p.p, left = r.cash + r.open.reduce((z, p) => z + worth(s, p, low(p)) - p.k, 0);
+        if (left < 0.05 * r.open.reduce((z, p) => z + p.u * low(p), 0)) { for (const p of [...r.open]) sell(s, r, p, t, low(p), 'appel'); r.cash = Math.max(0, r.cash); }
+      }
       for (const p of [...r.open]) {
         const b = bars[p.c];
         if (!b) { if (done && t - p.t >= 26 * HOUR) sell(s, r, p, t + TURN, lastOf(s, p.c) ?? p.p, 'retrait'); continue; }   // retirée de Binance : vendue au dernier prix connu
         const rule = own(robot, p.t), { goal, stop, hold } = p.s ? rule.small : rule, cost = p.s ? costOf(s, p.c, p.p, p.s) : 0, low = p.p * (1 - stop), high = p.p * (1 + goal) * (1 + cost) / (1 - cost);       // l'objectif d'un petit achat est net de frais
-        if (b[2] <= low) sell(s, r, p, t, Math.min(low, b[0]), 'stop');       // stop et objectif dans la même bougie : on compte le stop
+        if (b[2] <= low) { if (!rule.hard) sell(s, r, p, t, Math.min(low, b[0]), 'stop'); else if (done) sell(s, r, p, t, (Math.min(low, b[0]) + b[2]) / 2, 'stop'); else p.hit = true; }       // stop et objectif dans la même bougie : on compte le stop
         else if (b[1] >= high) { if (done || p.s) sell(s, r, p, t, Math.max(high, b[0]), 'objectif'); else p.hit = true; }
         else if (done && t + TURN >= p.t + hold * MIN) sell(s, r, p, t + TURN, b[3], 'heure');
       }
