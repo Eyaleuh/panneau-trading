@@ -61,9 +61,9 @@ function drawToken(g, a, t, k, level) {
   a.box = null; if (show < 0.02) return; a.box = [x, y, r]; g.save(); g.globalAlpha = show;
   g.save(); if (!level) { g.shadowColor = 'rgba(16,60,70,.30)'; g.shadowBlur = 14 * k; g.shadowOffsetY = 6 * k; } g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = '#fffdf8'; g.fill(); g.restore();
   const img = picture(a.item.img); if (img) { g.save(); g.beginPath(); g.arc(x, y, r - 5 * k, 0, TAU); g.clip(); g.drawImage(img, x - r, y - r, 2 * r, 2 * r); g.restore(); }
-  else { g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; const name = [...String(a.item.sym)].slice(0, a.item.whole ? 5 : 3); g.font = `800 ${[13, 13, 13, 13, 11.5, 9.6][name.length] * k}px "Bricolage Grotesque",sans-serif`; g.fillText(name.join(''), x, y + 0.5 * k); }
+  else { g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; const name = [...String(a.item.sym)].slice(0, a.item.whole ? 6 : 3); g.font = `800 ${[13, 13, 13, 13, 11.5, 9.6, 8.4][name.length] * k}px "Bricolage Grotesque",sans-serif`; g.fillText(name.join(''), x, y + 0.5 * k); }
   g.lineWidth = 3.4 * k; g.lineCap = 'round'; g.beginPath(); g.arc(x, y, r - 2 * k, 0, TAU); g.strokeStyle = held ? tone : '#d5e2e6'; g.stroke();
-  if (!held && a.item.score > 0) { g.beginPath(); g.arc(x, y, r - 2 * k, -Math.PI / 2, -Math.PI / 2 + TAU * a.item.score / 100); g.strokeStyle = BLUE; g.stroke(); }
+  if (!held && a.item.score > 0) { g.beginPath(); g.arc(x, y, r - 2 * k, -Math.PI / 2, -Math.PI / 2 + TAU * a.item.score / 100); g.strokeStyle = BLUE; g.lineWidth = 5 * k; g.stroke(); }
   const text = held ? gainText(gain) : a.item.text ?? (a.item.score === null || a.item.score === undefined ? 'analyse…' : `score ${a.item.score}`); if (!text) return g.restore(); g.font = `500 ${13 * k}px "DM Mono",monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
   const w = g.measureText(text).width + 18 * k, py = y - r - 21 * k; g.beginPath(); g.roundRect(x - w / 2, py - 11.5 * k, w, 23 * k, 11.5 * k); g.fillStyle = held ? (gain >= 0 ? '#00813f' : LOSS) : '#fffdf8'; g.fill(); g.fillStyle = held ? '#fff' : '#1f55c4'; g.fillText(text, x, py + 0.5 * k); g.restore();
 }

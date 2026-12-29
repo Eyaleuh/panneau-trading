@@ -33,7 +33,7 @@ h1{display:flex;align-items:center;gap:7px;font-size:23px;font-weight:800;letter
 .sign{position:absolute;top:0;z-index:1;font-size:15px;font-weight:700;line-height:1;padding:7px 12px 8px;border-radius:16px;white-space:nowrap;pointer-events:none}#here{right:14px;background:var(--card)}#buy{left:14px;background:#0c2b33;color:#fff}
 #log{background:var(--card);border-radius:26px 26px 0 0;padding:18px 18px calc(26px + env(safe-area-inset-bottom));position:relative;z-index:3}h2{font-size:20px;font-weight:800;letter-spacing:-.015em;margin-bottom:4px}
 #trades li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}#trades li:first-child{border:0}#trades b{font-size:18px;font-weight:700;overflow-wrap:anywhere}#trades span{grid-row:2;color:var(--dim);font-size:15.5px}#trades strong{grid-row:1/3;grid-column:2;font-size:20px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
-#none{color:var(--dim);padding:6px 0 12px;max-width:44ch}
+#before{color:var(--dim);font-size:15.5px;border-top:1px solid var(--line);padding:11px 0 2px}#none{color:var(--dim);padding:6px 0 12px;max-width:44ch}
 #head{display:flex;align-items:baseline;justify-content:space-between;gap:4px 14px;flex-wrap:wrap;margin-bottom:4px}#head h2{margin:0}#today{font-size:15.5px;font-weight:500;color:var(--dim)}
 details{margin-top:16px;border-top:1px solid var(--line)}summary{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;font-weight:700;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"+";font-size:24px;font-weight:500;line-height:1}details[open] summary::after{content:"−"}details p{color:var(--dim);max-width:52ch}details p+p{margin-top:9px}
 @media(min-width:900px){body{height:100vh;overflow:hidden}#stage{height:100vh;min-height:0}header{padding:26px 34px 0;right:396px}h1{font-size:27px}h1 svg{width:32px}#money{left:34px;top:76px;right:auto}#value{font-size:clamp(72px,8vw,112px)}#gain{font-size:20px}#say{right:396px;bottom:30px}#here{right:412px}#buy{left:34px}.sign{font-size:16px}#say p{font-size:20px}#log{position:absolute;right:26px;top:26px;width:344px;max-height:calc(100vh - 52px);overflow:auto;border-radius:26px;padding:22px 22px 14px;box-shadow:0 20px 50px -30px rgba(12,43,51,.8)}}
@@ -59,21 +59,23 @@ details{margin-top:16px;border-top:1px solid var(--line)}summary{cursor:pointer;
     <div id="head"><h2 id="logname">Ses dernières ventes</h2><p id="today" hidden></p></div>
     <ol id="trades"></ol>
     <p id="none">Je relis ses ventes…</p>
+    <p id="before" hidden></p>
     <details><summary>Comment ça marche ?</summary>
       <p>Fougue surveille <b id="coins">plus de 380</b> cryptos, jour et nuit, même quand cette page est fermée. Son solde continue : il ne repart jamais de zéro.</p>
-      <p><b>Ses petits achats.</b> Il tient cinq cryptos à la fois, pour 10&nbsp;$ chacune. Il vend dès qu'il gagne 1&nbsp;%, sinon à −5&nbsp;%, ou au bout de 12 heures.</p>
-      <p><b>Ses gros achats.</b> La mer est le marché. Quand il perd 2&nbsp;% en une heure, Fougue achète pour 100&nbsp;$ les cryptos qu'il préfère, et les revend une heure après. Ça arrive environ 5 jours par mois.</p>
-      <p><b>Ses petits achats lui coûtent des frais.</b> Même en gagnant plus souvent qu'il ne perd, il laisse environ 30&nbsp;$ par mois à la plateforme, d'après les 14 derniers mois. C'est le prix du direct.</p>
+      <p><b>Ses gros coups.</b> La mer est le marché. Quand il perd 3&nbsp;% en une heure, la peur fait souvent trop baisser les prix. Fougue met alors tout son argent, en deux fois, sur les dix cryptos qu'il préfère. Ça arrive trois ou quatre jours par mois.</p>
+      <p><b>Ses achats sûrs.</b> Le reste du temps, il note les cryptos qui bougent. Le cercle bleu montre à quel point il est sûr. Quand il est plein, il achète, avec un dixième de son argent. En moyenne, une ou deux fois par jour ; parfois, pas du tout.</p>
+      <p><b>Il revend tout une heure après</b>, ou plus tôt si le prix perd 15&nbsp;%.</p>
+      <p><b>Il prend des risques.</b> Rejouée sur les 14 derniers mois, sa règle change 1&nbsp;000&nbsp;$ en 1&nbsp;200 à 1&nbsp;600&nbsp;$, selon la leçon qu'il avait apprise. En route, il a perdu jusqu'à 19&nbsp;%, et environ un mois sur trois finit en baisse. C'est le passé, pas une promesse.</p>
       <p>Tout est fictif&nbsp;: rien n'est acheté pour de vrai.</p>
     </details>
   </section>
 </main>
-<script src="arene-lecon.js?v=de57e4ba"></script>
-<script src="arene-lecon-mois.js?v=7c8c13de"></script>
-<script src="arene-eleve.js?v=8720b884"></script>
-<script src="arene.js?v=35e0ff53"></script>
+<script src="arene-lecon.js?v=1cb8b64f"></script>
+<script src="arene-lecon-mois.js?v=839e246c"></script>
+<script src="arene-eleve.js?v=1c20bda6"></script>
+<script src="arene.js?v=f18c57aa"></script>
 <script src="arene-prix.js?v=5432d1e0"></script>
-<script src="fougue-scene.js?v=6150dfbf"></script>
-<script src="bot-page.js?v=6262f91c"></script>
+<script src="fougue-scene.js?v=3f515b18"></script>
+<script src="bot-page.js?v=19d4f538"></script>
 </body>
 </html>

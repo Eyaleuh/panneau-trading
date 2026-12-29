@@ -60,17 +60,20 @@
     return best;
   }
 
-  /** Hors des chutes : la mieux notée des cryptos qui bougent, parmi celles que tout le monde échange. `few` : au moins `day` dollars par jour, et un demi-cran de prix sous `half`.
-      Seule la partie générale de la leçon compte, ses 250 premiers arbres : l'autre a été apprise pendant des baisses. Indices : r15, r60, x15, volume du jour, cran et marché sur une heure. */
-  function little({ s, now, free }, floor, few) {
-    const own = clues(s.m, s.ticks, now, floor), all = lessonAt(now), lesson = { arbres: all.arbres.slice(0, 250) }; let best = null, top = -Infinity;
+  /** Hors des chutes : les `n` mieux notées des cryptos qui bougent, parmi celles que tout le monde échange. `few` : au moins `day` dollars par jour, et un demi-cran de prix sous `half`.
+      Seule la partie générale de la leçon compte, ses 250 premiers arbres : l'autre a été apprise pendant des baisses. Indices : r15, r60, x15, volume du jour, cran et marché sur une heure.
+      `sure` : sa note, comparée à celle à partir de laquelle la leçon est sûre d'elle (`sur`, calculé par reports/memecoins/arene/eleve/seuil.py). */
+  function best({ s, now, free }, floor, few, n = 1) {
+    const own = clues(s.m, s.ticks, now, floor), all = lessonAt(now), lesson = { arbres: all.arbres.slice(0, 250) }, out = [];
     for (const c of Object.keys(own).sort()) {
       const x = own[c]; if (x[16] < few.day || x[17] / 2 > few.half || !(Math.abs(x[4]) >= 0.02 || Math.abs(x[2]) >= 0.012 || x[9] >= 4 || x[20] <= -0.01) || !free(c)) continue;
-      const n = note(x, lesson); if (n > top) { top = n; best = c; }
+      out.push({ c, sure: note(x, lesson) / all.sur });
     }
-    return best;
+    return out.sort((a, b) => b.sure - a.sure).slice(0, n);              // à égalité, l'ordre de l'alphabet
   }
+  /** Son petit choix, ou null. `few.sure` : il n'achète que s'il est sûr. */
+  const little = (all, floor, few) => { const [x] = best(all, floor, few); return x && (!few.sure || x.sure >= 1) ? x.c : null; };
 
-  const api = { RULE, little, LESSONS, LAST, lessonAt, knows, recall, clues, note, market, moment, choose };
+  const api = { RULE, best, little, LESSONS, LAST, lessonAt, knows, recall, clues, note, market, moment, choose };
   if (node) module.exports = api; else root.Eleve = api;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -30,18 +30,23 @@
     { id: 'eleve', name: 'Élève', how: 'Attend une chute de tout le marché, puis achète la crypto que ses leçons préfèrent.', since: Date.UTC(2026, 11, 28, 22), ...taught() },
     { id: 'double', name: 'Élève double', how: 'Comme Élève, mais achète ses deux cryptos préférées à la fois.', since: Date.UTC(2026, 11, 29, 12), ...taught(), slots: 10, per: 2 },
     // Le seul que la page montre (bot.html). Le propriétaire le veut actif, en direct : reports/memecoins/arene/eleve/rythme.md
-    // Ses gros achats attendent une chute de 2 %. Ses petits (`small`), eux, ne s'arrêtent jamais : `stake` dollars chacun, vendus dès `goal` de gain net, au stop, ou après `hold` minutes ; `gap` minutes entre deux.
-    { id: 'fougue', name: 'Fougue', how: 'Achète et vend sans arrêt, par petits coups ; et en grand quand le marché chute.', since: Date.UTC(2026, 11, 29, 14, 10), ...taught({ hour: -0.02, five: -0.008 }), slots: 10, per: 2,
-      small: { slots: 5, gap: 10, stake: 10, goal: 0.01, stop: 0.05, hold: 720, day: 2e6, half: 3e-4, spread: 2e-4 } },
+    // Le premier soir : de gros achats dès 2 % de chute, et des petits (`small`) sans arrêt : `stake` dollars chacun, vendus dès `goal` de gain net, au stop, ou après `hold` minutes ; `gap` minutes entre deux.
+    // `then` : sa règle a changé à cette date, dans le même compte ; un achat garde la revente du jour où il a été fait. Le propriétaire veut de vrais bénéfices, avec du risque : reports/memecoins/arene/eleve/plus-fort.md
+    // Toute sa poche dans les fortes chutes, à partir de 3 % : cinq achats par tour, dix au plus. Entre les chutes, un achat d'un dixième de sa poche, seulement quand ses leçons sont sûres (`sure`).
+    { id: 'fougue', name: 'Fougue', how: 'Achète fort quand le marché chute, et quand ses leçons sont sûres d\'une crypto. Revend une heure après.', since: Date.UTC(2026, 11, 29, 14, 10), ...taught({ hour: -0.02, five: -0.008 }), slots: 10, per: 2,
+      small: { slots: 5, gap: 10, stake: 10, goal: 0.01, stop: 0.05, hold: 720, day: 2e6, half: 3e-4, spread: 2e-4 },
+      then: [{ at: Date.UTC(2026, 11, 30, 1, 0), ...taught({ hour: -0.03, five: -0.01 }), per: 5,
+        small: { sure: true, slots: 5, gap: 5, part: 0.10, goal: Infinity, stop: ELEVE.RULE.stop, hold: ELEVE.RULE.hold, day: 2e6, half: 3e-4, spread: 2e-4 } }] },
   ];
   /** Ce qui a changé dans ce programme : un numéro toujours plus grand, et le moment à partir duquel les comptes en dépendent. Un compte avancé plus loin sans le savoir est refait ; une page ouverte avant se recharge. */
-  const CHANGES = [{ id: ELEVE.LAST, at: ELEVE.LAST }, { id: Date.UTC(2026, 11, 29, 16, 31), at: ROBOTS.at(-1).since }], NEWS = Math.max(...CHANGES.map((x) => x.id));
+  const CHANGES = [{ id: ELEVE.LAST, at: ELEVE.LAST }, { id: Date.UTC(2026, 11, 29, 16, 31), at: ROBOTS.at(-1).since }, { id: Date.UTC(2026, 11, 29, 22, 30), at: ROBOTS.at(-1).then[0].at }], NEWS = Math.max(...CHANGES.map((x) => x.id));
   const sum = (a, n = a.length) => { let s = 0; for (let i = a.length - n; i < a.length; i++) s += a[i]; return s; };
   const median = (a) => { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
   /** Un nombre au hasard entre 0 et 1, toujours le même pour le même tour. */
   const chance = (t) => { let x = Math.imul((t / TURN) | 0, 0x9E3779B1) >>> 0; x = Math.imul(x ^ (x >>> 16), 0x21F0AAAD) >>> 0; x = Math.imul(x ^ (x >>> 15), 0x735A2D97) >>> 0; return ((x ^ (x >>> 15)) >>> 0) / 4294967296; };
 
-  const own = (r) => ({ ...RULE, ...r });                          // les règles de ce robot : celles de tous, sauf ce qu'il a en propre
+  /** Les règles de ce robot à cet instant : celles de tous, sauf ce qu'il a en propre, et ce qui a changé depuis (`then`). */
+  const own = (r, t) => Object.assign({ ...RULE, ...r }, ...(r.then ?? []).filter((x) => t >= x.at));
   const pocket = () => ({ cash: RULE.start, open: [], wanted: null, n: 0, wins: 0, ends: { objectif: 0, stop: 0, heure: 0, retrait: 0 }, last: [], ko: null });
   /** `ticks` : {PEPE: cran de prix}. `m` : ce que le robot retient de chaque crypto : 13 prix et 12 volumes de 5 minutes, 24 prix et 24 volumes d'une heure. */
   const fresh = (ticks) => join({ v: 1, from: RULE.opened, t: null, ticks: { ...ticks }, m: {}, robots: {}, curve: [] });
@@ -78,9 +83,9 @@
   /** Achats décidés au tour d'avant, puis stops, puis objectifs. `done` : la bougie est finie. Sinon, seul ce qui est déjà certain : un objectif touché peut encore être suivi d'un stop. */
   function act(s, t, bars, done) {
     for (const robot of ROBOTS) {
-      const r = s.robots[robot.id], { small } = robot;
+      const r = s.robots[robot.id], { small } = own(robot, t);
       for (const w of wants(r)) if (bars[w.c]) {
-        const price = bars[w.c][0], tiny = w === r.tiny ? small.spread : 0, k = Math.min(tiny ? small.stake : RULE.part * r.cash, r.cash - engaged(r));
+        const price = bars[w.c][0], tiny = w === r.tiny ? small.spread : 0, k = Math.min(tiny ? small.stake ?? small.part * r.cash : RULE.part * r.cash, r.cash - engaged(r));
         if (k >= RULE.least) r.open.push({ c: w.c, t, p: price, k, u: k / (price * (1 + costOf(s, w.c, price, tiny))), f: w.f, ...(tiny ? { s: tiny } : {}) });
       }
       if (r.tiny && (done || bars[r.tiny.c])) r.tiny = null;
@@ -89,7 +94,7 @@
       for (const p of [...r.open]) {
         const b = bars[p.c];
         if (!b) { if (done && t - p.t >= 26 * HOUR) sell(s, r, p, t + TURN, lastOf(s, p.c) ?? p.p, 'retrait'); continue; }   // retirée de Binance : vendue au dernier prix connu
-        const { goal, stop, hold } = p.s ? small : own(robot), cost = p.s ? costOf(s, p.c, p.p, p.s) : 0, low = p.p * (1 - stop), high = p.p * (1 + goal) * (1 + cost) / (1 - cost);       // l'objectif d'un petit achat est net de frais
+        const rule = own(robot, p.t), { goal, stop, hold } = p.s ? rule.small : rule, cost = p.s ? costOf(s, p.c, p.p, p.s) : 0, low = p.p * (1 - stop), high = p.p * (1 + goal) * (1 + cost) / (1 - cost);       // l'objectif d'un petit achat est net de frais
         if (b[2] <= low) sell(s, r, p, t, Math.min(low, b[0]), 'stop');       // stop et objectif dans la même bougie : on compte le stop
         else if (b[1] >= high) { if (done || p.s) sell(s, r, p, t, Math.max(high, b[0]), 'objectif'); else p.hit = true; }
         else if (done && t + TURN >= p.t + hold * MIN) sell(s, r, p, t + TURN, b[3], 'heure');
@@ -100,19 +105,23 @@
   /** Un tour : la bougie de 5 minutes qui a commencé à `t` est finie. `bars` : {PEPE: [ouverture, haut, bas, clôture, volume en $]}. */
   function step(s, t, bars) {
     act(s, t, bars, true);
+    observe(s.m, t, bars);
+    s.t = t; s.lesson = NEWS;
+    decide(s, t + TURN);
+    record(s, t + TURN);
+    return s;
+  }
+  /** Ce qu'on retient des prix d'un tour. */
+  function observe(all, t, bars) {
     const full = (t + TURN) % HOUR === 0;
-    for (const m of Object.values(s.m)) m.live = false;
+    for (const m of Object.values(all)) m.live = false;
     for (const c in bars) {
-      const b = bars[c], m = s.m[c] ??= { c: [], v: [], hc: [], hv: [] };
+      const b = bars[c], m = all[c] ??= { c: [], v: [], hc: [], hv: [] };
       if (m.at !== undefined && m.at !== t - TURN) { m.c = []; m.v = []; }     // il manque des bougies : on recommence à observer
       m.at = t; m.live = true; m.c.push(b[3]); m.v.push(b[4]);
       if (m.c.length > 13) m.c.shift(); if (m.v.length > 12) m.v.shift();
       if (full && m.v.length === 12) { m.hv.push(sum(m.v)); m.hc.push(b[3]); if (m.hv.length > 24) { m.hv.shift(); m.hc.shift(); } }
     }
-    s.t = t; s.lesson = NEWS;
-    decide(s, t + TURN);
-    record(s, t + TURN);
-    return s;
   }
   function decide(s, now) {
     if (now < s.from) return;
@@ -122,26 +131,28 @@
     const names = Object.keys(F).sort(), aims = aim(s, now, F, names);
     s.count = names.length;
     for (const robot of ROBOTS) if (aims[robot.id]) {
-      const r = s.robots[robot.id], { slots, per } = own(robot), got = [aims[robot.id]];
-      while (got.length < per && held(r) + got.length < slots) { const c = robot.choose({ s, now, F, names, free: free(r, now, got), out: {} }); if (!c) break; got.push(c); }      // le même choix, refait sans ce qui est déjà pris
+      const r = s.robots[robot.id], { slots, per, choose } = own(robot, now), got = [aims[robot.id]];
+      while (got.length < per && held(r) + got.length < slots) { const c = choose({ s, now, F, names, free: free(r, now, got), out: {} }); if (!c) break; got.push(c); }      // le même choix, refait sans ce qui est déjà pris
       const [first, ...more] = got.map((c) => ({ c, f: short(F[c]) }));
       r.wanted = first; if (more.length) r.more = more;
     }
-    const hour = median(names.map((c) => F[c].r60));
+    const market = ELEVE.market(F, names);
     for (const robot of ROBOTS) if (robot.small && names.length) {
-      const r = s.robots[robot.id], { small } = robot;
-      if (r.ko || !entered(s, robot.since, now) || hour <= robot.hour || r.open.length - held(r) >= small.slots || now - (r.bought ?? 0) < small.gap * MIN) continue;      // pendant une chute, place aux gros achats
-      const c = ELEVE.little({ s, now, free: (c) => F[c] && !r.open.some((p) => p.c === c) && !r.last.some((x) => x.c === c && now - x.e < RULE.again) }, RULE.traded, small);
+      const r = s.robots[robot.id], rule = own(robot, now), { small } = rule, busy = r.open.filter((p) => p.s && p.t >= (rule.at ?? 0)).length;      // les achats de sa règle d'avant ne prennent la place de personne
+      if (r.ko || !entered(s, robot.since, now) || (small.sure ? ELEVE.moment(market, rule) : market.hour <= rule.hour) || busy >= small.slots || now - (r.bought ?? 0) < small.gap * MIN) continue;      // pendant une chute, place aux gros achats
+      const c = ELEVE.little({ s, now, free: spare(r, now, F) }, RULE.traded, small);
       if (c) { r.tiny = { c, f: short(F[c]) }; r.bought = now; }
     }
   }
+  /** Pour ses achats hors des chutes : ni une crypto qu'il tient, ni une crypto vendue depuis moins de 3 heures. */
+  const spare = (r, now, F) => (c) => F[c] && !r.open.some((p) => p.c === c) && !r.last.some((x) => x.c === c && now - x.e < RULE.again);
   /** Peut-il acheter cette crypto ? Pas s'il la tient, s'il vient de la choisir, ou s'il l'a revendue depuis moins de 3 heures. */
   const free = (r, now, got = []) => (c) => !got.includes(c) && !r.open.some((p) => p.c === c && !p.s) && !r.last.some((x) => x.c === c && !x.s && now - x.e < RULE.again);      // les petits achats ne gênent pas les gros
   /** Ce que chaque robot achèterait avec ces chiffres : {radar: 'PEPE'}. */
   function aim(s, now, F, names = Object.keys(F).sort(), skip = []) {
     const market = median(names.map((c) => F[c].r60)), out = {};
-    for (const { id, pick, choose, since, slots = RULE.slots } of ROBOTS) {
-      const r = s.robots[id], can = free(r, now);
+    for (const robot of ROBOTS) {
+      const { id, pick, choose, since, slots } = own(robot, now), r = s.robots[id], can = free(r, now);
       if (r.ko || held(r) >= slots || !entered(s, since, now) || skip.includes(id)) continue;
       if (choose) { const c = choose({ s, now, F, names, free: can, out }); if (c) out[id] = c; continue; }
       let top = 0;
@@ -161,6 +172,16 @@
     }
     return F;
   }
+  /** Pour l'écran : les meilleures pistes d'un robot qui n'achète que s'il est sûr, comme si le tour finissait maintenant. [{c, sure}] ; à 1, il achète. Ne modifie pas `s`. */
+  function leads(s, id, bars, part, n = 3) {
+    const t = s.t + TURN, now = t + TURN, { small } = own(ROBOTS.find((x) => x.id === id), now), m = structuredClone(s.m), seen = {}, F = {};
+    if (!small?.sure || s.robots[id].ko) return [];
+    for (const c in m) if (m[c].live) { const p = m[c].c.at(-1), b = bars[c] ?? [p, p, p, p, 0]; seen[c] = [b[0], b[1], b[2], b[3], b[4] + (1 - part) * (m[c].v.at(-1) ?? 0)]; }      // au début du tour, son volume est encore presque nul : on le complète avec celui d'avant
+    observe(m, t, seen);
+    for (const c in m) { const f = facts(m[c]); if (f) F[c] = f; }
+    const r = s.robots[id], can = spare(r, now, F), taken = wants(r).map((w) => w.c);                     // ce qu'il est en train d'acheter n'est plus une piste
+    return ELEVE.best({ s: { m, ticks: s.ticks }, now, free: (c) => can(c) && !taken.includes(c) }, RULE.traded, small, n);
+  }
   /** La course : un point par tour sur 12 heures, puis un par heure sur 14 jours, puis un toutes les 6 heures. */
   function record(s, now) {
     if (now < s.from) return;
@@ -175,6 +196,6 @@
     return now;
   }
 
-  const api = { MIN, TURN, HOUR, RULE, ROBOTS, LESSON: NEWS, CHANGES, fresh, join, fits, wants, step, during, facts, aim, glance, valueOf, worth, engaged, costOf, held, lastOf, median, chance, own };
+  const api = { MIN, TURN, HOUR, RULE, ROBOTS, LESSON: NEWS, CHANGES, fresh, join, fits, wants, step, during, facts, aim, glance, leads, valueOf, worth, engaged, costOf, held, lastOf, median, chance, own };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.Arene = api;
 })(typeof window === 'undefined' ? globalThis : window);
