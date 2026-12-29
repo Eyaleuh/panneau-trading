@@ -1,9 +1,10 @@
 /* Le compte officiel de l'arène, calculé par GitHub : reprend le dernier compte, joue tous les tours finis depuis, et l'enregistre.
      node arene-tour.js etat.json        (sans fichier : tout est recalculé depuis le départ) */
-const fs = require('fs'), A = require('./arene.js'), X = require('./arene-prix.js'), file = process.argv[2];
+const fs = require('fs'), A = require('./arene.js'), E = require('./arene-eleve.js'), X = require('./arene-prix.js'), file = process.argv[2], BOOKS = `${__dirname}/lecons/`;
 (async () => {
   const t0 = Date.now(), ticks = await X.market(), old = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null, n = Object.keys(ticks).length;
   if (old && (old.v !== 1 || old.from !== A.RULE.opened)) throw new Error('ce compte ne vient pas de cette arène');
+  E.recall(fs.readdirSync(BOOKS).sort().map((f) => JSON.parse(fs.readFileSync(BOOKS + f, 'utf8'))));      // toutes les leçons d'Élève : le compte peut avoir n'importe quel âge
   const s = old && A.fits(old) ? A.join(old) : A.fresh(ticks);               // un compte avancé sans un robot déjà entré : tout est recalculé depuis le départ
   if (n < 200) throw new Error(`seulement ${n} cryptos ouvertes : liste douteuse`);
   const held = new Set(A.ROBOTS.flatMap(({ id }) => [...s.robots[id].open, ...A.wants(s.robots[id])].map((p) => p.c)));

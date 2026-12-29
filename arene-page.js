@@ -23,6 +23,7 @@
   const real = X.live({
     change(c, p) { if (play) return; dirty = true; if (c) { const old = prices[c]; if (old !== p) { if (old) floor.tick(c, p - old); prices[c] = p; } } },
     link(text) { if (text !== link) { link = text; dirty = true; } },
+    stale() { if (!play) location.reload(); },               // page ouverte avant la dernière leçon : elle se recharge, sauf pendant un replay
   });
   let live = real;
 

@@ -5,6 +5,13 @@
   'use strict';
   const node = typeof module === 'object' && module.exports, LESSONS = [{ ...(node ? require('./arene-lecon.js') : root.Lecon), from: 0 }, ...(node ? require('./arene-lecon-mois.js') : root.LeconsDuMois)];
   const LAST = LESSONS.at(-1).from, lessonAt = (now) => LESSONS.findLast((l) => now >= l.from);        // la leçon en vigueur à cet instant
+  /** La page n'a que les deux dernières leçons du mois. Sait-elle avec laquelle il choisissait à cet instant ? */
+  const knows = (now) => LESSONS[1].n === 1 || now >= LESSONS[1].from;
+  /** GitHub, lui, les relit toutes, dans l'ordre : il peut ainsi refaire un compte depuis le départ. */
+  function recall(all) {
+    if (!all.length || all.some((l, i) => l.n !== i + 1 || l.from <= (all[i - 1]?.from ?? 0)) || all.at(-1).from !== LAST) throw new Error('il manque une leçon d’Élève');
+    LESSONS.splice(1, LESSONS.length, ...all);
+  }
   const RULE = Object.freeze({ hour: -0.025, five: -0.01, stop: 0.15, hold: 60 });   // la moitié des cryptos ont perdu 2,5 % en une heure, et 1 % en 5 minutes ; revente une heure après, ou à -15 %
   const median = (a) => { if (!a.length) return 0; const b = Float64Array.from(a).sort(), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
 
@@ -53,6 +60,6 @@
     return best;
   }
 
-  const api = { RULE, LESSONS, LAST, lessonAt, clues, note, market, moment, choose };
+  const api = { RULE, LESSONS, LAST, lessonAt, knows, recall, clues, note, market, moment, choose };
   if (node) module.exports = api; else root.Eleve = api;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -17,7 +17,7 @@
 
   let dirty = true, order = [], logged = '', known = null, asleep = null, spot = {};
   const links = { arene: 'Connexion…', panique: 'Connexion…' }, note = (k) => (text) => { if (links[k] !== text) { links[k] = text; dirty = true; } }, move = () => { dirty = true; };
-  const arena = X.live({ change: move, link: note('arene') }), panic = Q.live(P.RULE.opened, { change: move, link: note('panique') });
+  const arena = X.live({ change: move, link: note('arene'), stale: () => location.reload() }), panic = Q.live(P.RULE.opened, { change: move, link: note('panique') });
   const read = (k) => { try { return localStorage.getItem(C.KEYS[k]); } catch { return null; } };
 
   function accounts() {

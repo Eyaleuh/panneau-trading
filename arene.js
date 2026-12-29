@@ -44,7 +44,7 @@
   /** Une poche pour chaque robot qui n'en a pas encore : un nouveau venu dans un compte déjà ouvert. */
   const join = (s) => { for (const { id } of ROBOTS) s.robots[id] ??= pocket(); return s; };
   /** Un compte avancé sans un robot après l'entrée de celui-ci a manqué ses achats : on ne peut plus s'en servir. À vérifier avant `join`. */
-  const fits = (s) => ROBOTS.every(({ id, since }) => s.robots[id] || s.t + TURN < (since ?? s.from)) && (s.t + TURN < ELEVE.LAST || s.lesson >= ELEVE.LAST);      // même chose pour une leçon du mois qu'il ne connaissait pas
+  const fits = (s) => ROBOTS.every(({ id, since }) => s.robots[id] || s.t + TURN < (since ?? s.from)) && (s.t + TURN < ELEVE.LAST || s.lesson >= ELEVE.LAST) && ELEVE.knows(s.t + 2 * TURN);      // même chose pour une leçon du mois qu'il ne connaissait pas, ou qu'on n'a plus
 
   const costOf = (s, c, price) => RULE.fee + RULE.slip + (s.ticks[c] ?? 0) / price / 2;
   const worth = (s, p, price) => p.u * price * (1 - costOf(s, p.c, price));
@@ -159,6 +159,6 @@
     return now;
   }
 
-  const api = { MIN, TURN, HOUR, RULE, ROBOTS, fresh, join, fits, wants, step, during, facts, aim, glance, valueOf, worth, engaged, costOf, lastOf, median, chance, own };
+  const api = { MIN, TURN, HOUR, RULE, ROBOTS, LESSON: ELEVE.LAST, fresh, join, fits, wants, step, during, facts, aim, glance, valueOf, worth, engaged, costOf, lastOf, median, chance, own };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.Arene = api;
 })(typeof window === 'undefined' ? globalThis : window);

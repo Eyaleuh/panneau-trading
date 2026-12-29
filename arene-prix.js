@@ -57,7 +57,7 @@
     return at;
   }
 
-  /** L'arène en direct. `on.change()` : quelque chose a bougé ; `on.link(texte)` : la liaison change ('' quand tout va bien) ; `on.turn(avant)` : un tour vient de finir. */
+  /** L'arène en direct. `on.change()` : quelque chose a bougé ; `on.link(texte)` : la liaison change ('' quand tout va bien) ; `on.turn(avant)` : un tour vient de finir ; `on.stale()` : une leçon est sortie depuis l'ouverture de la page. */
   function live(on) {
     const me = { s: null, base: null, now: {}, shift: 0, time: () => Date.now() + me.shift, progress: 0, seen: 0 };
     let socket = null, closed = new Map(), expected = [], heard = 0, opened = 0, tries = 0, busy = false, booting = false, asleep = false, fine = true, again = 0, checked = 0;
@@ -138,6 +138,7 @@
       checked = Date.now();
       try {
         const s = await official(), base = s.t, last = me.s.t;
+        if (s.lesson > A.LESSON) return on.stale?.();
         if (base <= me.base || busy) return;
         for (let t = base + TURN; t <= last; t += TURN) { if (!closed.has(t)) return; A.step(s, t, closed.get(t)); }
         const list = Object.keys(s.ticks).join() !== Object.keys(me.s.ticks).join();
