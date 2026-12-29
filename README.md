@@ -1,3 +1,3 @@
-# Tous les robots
+# Fougue
 
-Des robots de trading en argent fictif, sur un seul écran. Vrais prix publics, aucune clé, aucun ordre réel.
+Un seul bot achète et revend des cryptos avec de l'argent fictif. Vrais prix publics, aucune clé, aucun ordre réel.

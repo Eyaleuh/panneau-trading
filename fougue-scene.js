@@ -61,10 +61,10 @@ function drawToken(g, a, t, k, level) {
   a.box = null; if (show < 0.02) return; a.box = [x, y, r]; g.save(); g.globalAlpha = show;
   g.save(); if (!level) { g.shadowColor = 'rgba(16,60,70,.30)'; g.shadowBlur = 14 * k; g.shadowOffsetY = 6 * k; } g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = '#fffdf8'; g.fill(); g.restore();
   const img = picture(a.item.img); if (img) { g.save(); g.beginPath(); g.arc(x, y, r - 5 * k, 0, TAU); g.clip(); g.drawImage(img, x - r, y - r, 2 * r, 2 * r); g.restore(); }
-  else { g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${13 * k}px "Bricolage Grotesque",sans-serif`; g.fillText([...String(a.item.sym)].slice(0, 3).join(''), x, y + 0.5 * k); }
+  else { g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; const name = [...String(a.item.sym)].slice(0, a.item.whole ? 5 : 3); g.font = `800 ${[13, 13, 13, 13, 11.5, 9.6][name.length] * k}px "Bricolage Grotesque",sans-serif`; g.fillText(name.join(''), x, y + 0.5 * k); }
   g.lineWidth = 3.4 * k; g.lineCap = 'round'; g.beginPath(); g.arc(x, y, r - 2 * k, 0, TAU); g.strokeStyle = held ? tone : '#d5e2e6'; g.stroke();
   if (!held && a.item.score > 0) { g.beginPath(); g.arc(x, y, r - 2 * k, -Math.PI / 2, -Math.PI / 2 + TAU * a.item.score / 100); g.strokeStyle = BLUE; g.stroke(); }
-  const text = held ? gainText(gain) : a.item.score === null || a.item.score === undefined ? 'analyse…' : `score ${a.item.score}`; g.font = `500 ${13 * k}px "DM Mono",monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const text = held ? gainText(gain) : a.item.text ?? (a.item.score === null || a.item.score === undefined ? 'analyse…' : `score ${a.item.score}`); if (!text) return g.restore(); g.font = `500 ${13 * k}px "DM Mono",monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
   const w = g.measureText(text).width + 18 * k, py = y - r - 21 * k; g.beginPath(); g.roundRect(x - w / 2, py - 11.5 * k, w, 23 * k, 11.5 * k); g.fillStyle = held ? (gain >= 0 ? '#00813f' : LOSS) : '#fffdf8'; g.fill(); g.fillStyle = held ? '#fff' : '#1f55c4'; g.fillText(text, x, py + 0.5 * k); g.restore();
 }
 const glow = (g, x, y, rx, ry, color) => { g.save(); g.translate(x, y); g.scale(1, ry / rx); const s = g.createRadialGradient(0, 0, 0, 0, 0, rx); s.addColorStop(0, color); s.addColorStop(1, color.replace(/[\d.]+\)$/, '0)')); g.fillStyle = s; g.beginPath(); g.arc(0, 0, rx, 0, TAU); g.fill(); g.restore(); };
@@ -97,24 +97,33 @@ function drawLand(g, W, H, k, pts, capital) {
   return dots;
 }
 
+const POP = 2600;
+function drawPop(g, p, ms, k, still) {
+  const u = clamp((ms - p.t0) / POP), y = p.y + (p.tone ? -34 * (still ? 0.5 : ease(u)) : 48) * k; g.save(); g.globalAlpha = clamp(u * 12) * clamp((1 - u) * 4); g.font = `800 ${19 * k}px "Bricolage Grotesque",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const w = g.measureText(p.text).width + 26 * k; g.beginPath(); g.roundRect(p.x - w / 2, y - 18 * k, w, 36 * k, 18 * k); g.fillStyle = {up: '#00813f', down: LOSS}[p.tone] ?? INK; g.fill(); g.fillStyle = '#fff'; g.fillText(p.text, p.x, y + 0.5 * k); g.restore();
+}
+
 /** `model` est lu à chaque image : {mood, curve: [[t, solde]], capital, holds: [{key, sym, img, gain}], scans: [{key, sym, img, score}]}.
- * `clear()` : bas des textes de la scène, en pixels. `onPick(key)` : jeton touché. `onRead(x, y, quoi)` : ce qu'il y a sous la souris, ou rien. */
-function mount(canvas, model, {clear = () => 0, onPick = () => {}, onRead = () => {}} = {}) {
+ * `clear()` : bas des textes de la scène, en pixels. `onPick(key)` : jeton touché. `onRead(x, y, quoi)` : ce qu'il y a sous la souris, ou rien.
+ * Pour une autre page : `land` dessine un autre relief ; `right()` laisse de la place à droite ; `scale(largeur)` règle la taille de la créature ; `floor()` : ce sur quoi
+ * elle est posée, en pixels ; `scouts` : le nombre de bras qui peuvent viser ; `spots` : la place de chaque
+ * jeton, [largeur de 0 à 1, rangée, tour de service], au lieu de celles de SLOTS. */
+function mount(canvas, model, {clear = () => 0, onPick = () => {}, onRead = () => {}, land = drawLand, right = () => 0, scale = (w) => Math.min(1, w / 700), floor = () => 0, scouts = SLOTS.length, spots = null} = {}) {
   const g = canvas.getContext('2d'), back = document.createElement('canvas'), quiet = matchMedia('(prefers-reduced-motion:reduce)'), arms = SLOTS.map(([at, x, v, rx, ry], i) => ({at, spot: [x, v], home: [rx, ry], order: i, side: Math.cos(at) >= 0 ? 1 : -1, kind: 'rest', item: null, out: 0, seen: 0, box: null}));
-  let W = 0, H = 0, k = 1, body, dots = [], shown = true, was = 0, drawn = 0, avg = 16, count = 0; const it = {arms, level: 0, frames: 0, cost: 0, land: '', size: '', moving: true};
+  let W = 0, H = 0, k = 1, body, dots = [], shown = true, was = 0, drawn = 0, avg = 16, count = 0; if (spots) arms.sort((a, b) => spots[a.order][2] - spots[b.order][2]); const pops = [], it = {arms, pops, level: 0, frames: 0, cost: 0, land: '', size: '', moving: true};
   /** Place les bras sous les textes. Ne refait la toile que si sa taille change. */
   function fit() {
     const r = canvas.getBoundingClientRect(), d = Math.min([2, 1.5, 1][it.level], devicePixelRatio || 1), size = `${r.width}x${r.height}x${d}`; if (!r.width) { W = 0; return; }
     if (it.size !== size) { it.size = size; it.land = ''; W = r.width; H = r.height; for (const c of [canvas, back]) { c.width = Math.round(W * d); c.height = Math.round(H * d); c.getContext('2d').setTransform(d, 0, 0, d, 0, 0); } }
-    k = Math.min(1, W / 700); body = {x: W * 0.5, y: H * 0.80, w: 70 * k, h: 84 * k}; const top = Math.max(0.33 * H, clear() + 58), low = 0.84 * H;
-    for (const a of arms) { a.to = [a.spot[0] * W, top + a.spot[1] * (low - top)]; a.rest = [body.x + a.home[0] * k, body.y + a.home[1] * k]; }
+    const room = W - right(); const base = floor(); k = base ? Math.min(scale(room), (base - clear() - 4) / 349) : scale(room); body = {x: room * 0.5, y: base ? base - 88 * k : H * 0.80, w: 70 * k, h: 84 * k}; const top = base ? clear() + 64 * Math.max(k, 0.88) + 4 : Math.max(0.33 * H, clear() + 58), low = base ? base - 30 : 0.84 * H;
+    for (const a of arms) { a.to = spots ? [spots[a.order][0] * room, top + spots[a.order][1] * 86 * Math.max(k, 0.88)] : [a.spot[0] * room, top + a.spot[1] * (low - top)]; a.rest = [body.x + a.home[0] * k, body.y + a.home[1] * k]; }
   }
   /** Chaque jeton garde son bras tant qu'il est là. Une position prend la place d'une analyse s'il le faut. */
   function assign(dt) {
     it.moving = false;
     const want = new Map([...model.scans.map((x) => [x.key, ['scan', x]]), ...model.holds.map((x) => [x.key, ['held', x]])]);
     for (const a of arms) if (a.item) { const w = want.get(a.item.key); if (w) { [a.kind, a.item] = w; a.leaving = false; want.delete(a.item.key); } else a.leaving = true; }
-    for (const [kind, item] of [...want.values()].sort((x, y) => (y[0] === 'held') - (x[0] === 'held'))) { const a = arms.find((x) => !x.item) ?? (kind === 'held' ? arms.find((x) => x.kind === 'scan') : null); if (a) Object.assign(a, {item, kind, leaving: false, seen: 0}); }
+    for (const [kind, item] of [...want.values()].sort((x, y) => (y[0] === 'held') - (x[0] === 'held'))) { const a = arms.find((x) => !x.item && (kind === 'held' || arms.indexOf(x) < scouts)) ?? (kind === 'held' ? arms.find((x) => x.kind === 'scan') : null); if (a) Object.assign(a, {item, kind, leaving: false, seen: 0}); }
     for (const a of arms) {
       const goal = a.item && !a.leaving ? (a.kind === 'held' ? 1 : 0.55) : 0, step = quiet.matches ? 1 : 1 - Math.exp(-dt * (goal > a.out ? 2.4 : 3)); if (Math.abs(goal - a.out) > 0.01) it.moving = true; a.out += (goal - a.out) * step; a.seen += ((a.item && !a.leaving ? 1 : 0) - a.seen) * step; a.r = (a.kind === 'held' ? 27 : 23) * Math.max(k, 0.74);
       if (a.leaving && a.out < 0.03) Object.assign(a, {item: null, kind: 'rest', leaving: false, box: null});
@@ -122,12 +131,15 @@ function mount(canvas, model, {clear = () => 0, onPick = () => {}, onRead = () =
   }
   function draw(ms) {
     const t = quiet.matches ? 0.6 : ms / 1000, pts = model.curve, key = `${pts.length}|${pts.at(-1)[1].toFixed(2)}|${pts[0][0]}`; assign(Math.min(0.1, (ms - drawn) / 1000)); drawn = ms;
-    if (it.land !== key) { it.land = key; dots = drawLand(back.getContext('2d'), W, H, k, pts, model.capital); }  // le relief ne change que quand le solde change
+    if (it.land !== key) { it.land = key; dots = land(back.getContext('2d'), W, H, k, pts, model.capital, W - right()); }  // le relief ne change que quand le solde change
     g.drawImage(back, 0, 0, W, H); const big = Math.max(k, 0.88);
     // Au repos, sept bras suffisent.
     const seen = arms.filter((a) => a.item || a.out > 0.02 || a.order < 5 || a.order === 7 || a.order === 8); for (const a of seen) drawArm(g, a, body, t, k, it.level); for (const a of seen) if (a.item) drawToken(g, a, t, big, it.level);
     const look = arms.filter((a) => a.item).sort((x, y) => (y.kind === 'held') - (x.kind === 'held') || y.seen - x.seen)[0]; drawBody(g, body, t, k, model.mood, look ? look.to : [W * (0.5 + 0.3 * Math.sin(t * 0.4)), H * 0.3]);
+    for (const p of pops) drawPop(g, p, ms, big, quiet.matches); while (pops.length && ms - pops[0].t0 > POP) pops.shift();
   }
+  /** Un mot qui s'envole du jeton `key` : « acheté », ou un gain. À appeler avant que le jeton disparaisse. */
+  it.pop = (key, text, tone) => { const a = arms.find((x) => x.item?.key === key); if (!W) return; const [x, y] = a ? (a.kind === 'held' ? a.hand : a.to) : [body.x, body.y - body.h * 1.3]; pops.push({x, y, text, tone, t0: performance.now()}); it.moving = true; };
   function frame(ms) {
     requestAnimationFrame(frame); const gap = ms - was; was = ms;
     if (!W || !shown || document.hidden || (quiet.matches && ms - drawn < 1000) || ((it.level === 2 || !it.moving) && ms - drawn < 30)) return;
@@ -141,7 +153,7 @@ function mount(canvas, model, {clear = () => 0, onPick = () => {}, onRead = () =
     const d = dots.reduce((m, q) => Math.abs(q[0] - x) < Math.abs(m[0] - x) ? q : m, dots[0]); if (d && Math.abs(d[1] - y) < 34) onRead(d[0], d[1], d[2]); else onRead();
   });
   canvas.addEventListener('pointerleave', () => onRead());
-  new ResizeObserver(fit).observe(canvas); new IntersectionObserver((e) => { shown = e.at(-1).isIntersecting; }).observe(canvas); document.fonts?.ready.then(() => { it.land = ''; }); fit(); requestAnimationFrame(frame); return Object.assign(it, {fit});
+  new ResizeObserver(fit).observe(canvas); new IntersectionObserver((e) => { shown = e.at(-1).isIntersecting; }).observe(canvas); document.fonts?.ready.then(() => { it.land = ''; }); fit(); requestAnimationFrame(frame); it.at = () => ({top: body.y - body.h * 1.3, bottom: body.y + body.h, tokens: arms.filter((x) => x.box).map((x) => x.box)}); return Object.assign(it, {fit});
 }
 root.Scene = {mount, SLOTS, gainText};
 })(window);
