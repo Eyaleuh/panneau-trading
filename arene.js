@@ -19,6 +19,7 @@
   /** `pick` : la note d'une crypto pour ce robot, ou null si elle ne l'intéresse pas ; il achète la mieux notée. `choose` : un choix qui demande de tout regarder.
       Un robot peut avoir sa propre revente (`goal`, `stop`, `hold`), son nombre d'achats à la fois et par tour (`slots`, `per`), et entrer plus tard (`since`). */
   const taught = ({ hour, five } = ELEVE.RULE) => ({ goal: Infinity, stop: ELEVE.RULE.stop, hold: ELEVE.RULE.hold, hour, five, choose: (all) => ELEVE.choose(all, RULE.traded, { hour, five }) });      // ceux qui ont les leçons d'Élève : `hour` et `five`, la chute du marché qu'ils attendent
+  const SURE = { from: 1, slots: 5, gap: 5, part: 0.10, goal: Infinity, stop: ELEVE.RULE.stop, hold: ELEVE.RULE.hold, day: 2e6, half: 3e-4, spread: 2e-4 };      // les achats sûrs de Fougue, entre les chutes
   const ROBOTS = [
     { id: 'radar', name: 'Radar', how: 'Achète quand le volume explose, avant que le prix bouge.', pick: (f) => (f.x15 >= 10 && Math.abs(f.r60) <= 0.015 ? f.x15 : null) },
     { id: 'fusee', name: 'Fusée', how: 'Achète quand le volume explose et que le prix monte.', pick: (f) => (f.x60 >= 5 && f.r60 >= 0.03 && f.r60 <= 0.15 && f.r5 >= 0 ? f.x60 : null) },
@@ -35,14 +36,16 @@
     // `then` : sa règle a changé à cette date, dans le même compte ; un achat garde la revente du jour où il a été fait. Le propriétaire veut de vrais bénéfices, avec du risque : reports/memecoins/arene/eleve/plus-fort.md
     // Dans les fortes chutes, à partir de 3 %, il mise le double de sa poche, dont la moitié empruntée (`lend`) : cinq achats par tour, quinze au plus. Intérêts : 0,002 % par heure (`rate`, sur l'achat et la vente).
     // Un krach se compte sévèrement (`hard`) : un stop est servi à mi-chemin entre son prix et le plus bas de la bougie ; et si ce qui reste vaut moins de 5 % de ce qu'il tient, la plateforme vend tout.
-    // Entre les chutes, un achat sûr : seulement quand ses leçons dépassent leur niveau « sûr » (`sure`).
+    // Entre les chutes, un achat sûr : seulement quand ses leçons dépassent leur niveau « sûr » (`from`).
     { id: 'fougue', name: 'Fougue', how: 'Achète fort quand le marché chute, et quand ses leçons sont sûres d\'une crypto. Revend une heure après.', since: Date.UTC(2026, 11, 29, 14, 10), ...taught({ hour: -0.02, five: -0.008 }), slots: 10, per: 2,
       small: { slots: 5, gap: 10, stake: 10, goal: 0.01, stop: 0.05, hold: 720, day: 2e6, half: 3e-4, spread: 2e-4 },
       then: [{ at: Date.UTC(2026, 11, 30, 1, 0), ...taught({ hour: -0.03, five: -0.01 }), per: 5, slots: 15, part: 2 / 15, lend: 2, rate: 0.00001, hard: true,
-        small: { sure: true, slots: 5, gap: 5, part: 0.10, goal: Infinity, stop: ELEVE.RULE.stop, hold: ELEVE.RULE.hold, day: 2e6, half: 3e-4, spread: 2e-4 } }] },
+        small: SURE },
+      // Le même jour, il l'a voulu plus actif, quitte à gagner moins : il tente aussi les cryptos dont il est moins sûr, avec 3 % de sa poche au lieu de 10 (`less`), au niveau que sa leçon a calculé pour ces essais. Un achat sûr passe avant.
+      { at: Date.UTC(2026, 11, 30, 11, 30), small: { ...SURE, less: 0.03 } }] },
   ];
   /** Ce qui a changé dans ce programme : un numéro toujours plus grand, et le moment à partir duquel les comptes en dépendent. Un compte avancé plus loin sans le savoir est refait ; une page ouverte avant se recharge. */
-  const CHANGES = [{ id: ELEVE.LAST, at: ELEVE.LAST }, { id: Date.UTC(2026, 11, 29, 16, 31), at: ROBOTS.at(-1).since }, { id: Date.UTC(2026, 11, 29, 23, 30), at: ROBOTS.at(-1).then[0].at }], NEWS = Math.max(...CHANGES.map((x) => x.id));
+  const CHANGES = [{ id: ELEVE.LAST, at: ELEVE.LAST }, { id: Date.UTC(2026, 11, 29, 16, 31), at: ROBOTS.at(-1).since }, { id: Date.UTC(2026, 11, 29, 23, 30), at: ROBOTS.at(-1).then[0].at }, { id: Date.UTC(2026, 11, 30, 10, 45), at: ROBOTS.at(-1).then[1].at }], NEWS = Math.max(...CHANGES.map((x) => x.id));
   const sum = (a, n = a.length) => { let s = 0; for (let i = a.length - n; i < a.length; i++) s += a[i]; return s; };
   const median = (a) => { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
   /** Un nombre au hasard entre 0 et 1, toujours le même pour le même tour. */
@@ -81,15 +84,15 @@
   function sell(s, r, p, t, price, why) {
     const g = worth(s, p, price) - p.k;
     r.open = r.open.filter((x) => x !== p); r.cash += g; r.n++; if (g > 0) r.wins++; r.ends[why] = (r.ends[why] ?? 0) + 1;
-    r.last.push({ c: p.c, t: p.t, p: p.p, e: t, q: price, g, r: g / p.k, w: why, f: p.f, ...(p.s ? { s: 1 } : {}) }); if (r.last.length > 130) r.last.shift();       // plus d'une journée : cinq à la fois, une heure au plus chacune
+    r.last.push({ c: p.c, t: p.t, p: p.p, e: t, q: price, g, r: g / p.k, w: why, f: p.f, ...(p.s ? { s: 1 } : {}), ...(p.y ? { y: 1 } : {}) }); if (r.last.length > 130) r.last.shift();       // plus d'une journée : cinq à la fois, une heure au plus chacune
   }
   /** Achats décidés au tour d'avant, puis stops, puis objectifs. `done` : la bougie est finie. Sinon, seul ce qui est déjà certain : un objectif touché peut encore être suivi d'un stop. */
   function act(s, t, bars, done) {
     for (const robot of ROBOTS) {
       const r = s.robots[robot.id], { small, part, lend, rate } = own(robot, t);
       for (const w of wants(r)) if (bars[w.c]) {
-        const price = bars[w.c][0], tiny = w === r.tiny ? small.spread : 0, k = Math.min(tiny ? small.stake ?? small.part * r.cash : part * r.cash, lend * r.cash - engaged(r)), i = tiny ? 0 : rate;
-        if (k >= RULE.least) r.open.push({ c: w.c, t, p: price, k, u: k / (price * (1 + costOf(s, w.c, price, tiny) + i)), f: w.f, ...(tiny ? { s: tiny } : {}), ...(i ? { i } : {}) });
+        const price = bars[w.c][0], tiny = w === r.tiny ? small.spread : 0, k = Math.min(tiny ? small.stake ?? (w.y ? small.less : small.part) * r.cash : part * r.cash, lend * r.cash - engaged(r)), i = tiny ? 0 : rate;
+        if (k >= RULE.least) r.open.push({ c: w.c, t, p: price, k, u: k / (price * (1 + costOf(s, w.c, price, tiny) + i)), f: w.f, ...(tiny ? { s: tiny } : {}), ...(w.y ? { y: 1 } : {}), ...(i ? { i } : {}) });      // `y` : un essai, dont il est moins sûr
       }
       if (r.tiny && (done || bars[r.tiny.c])) r.tiny = null;
       if (r.wanted && (done || bars[r.wanted.c])) r.wanted = null;
@@ -145,14 +148,14 @@
     }
     const market = ELEVE.market(F, names);
     for (const robot of ROBOTS) if (robot.small && names.length) {
-      const r = s.robots[robot.id], rule = own(robot, now), { small } = rule, busy = r.open.filter((p) => p.s && p.t >= (rule.at ?? 0)).length;      // les achats de sa règle d'avant ne prennent la place de personne
-      if (r.ko || !entered(s, robot.since, now) || (small.sure ? ELEVE.moment(market, rule) : market.hour <= rule.hour) || busy >= small.slots || now - (r.bought ?? 0) < small.gap * MIN) continue;      // pendant une chute, place aux gros achats
-      const c = ELEVE.little({ s, now, free: spare(r, now, F) }, RULE.traded, small);
-      if (c) { r.tiny = { c, f: short(F[c]) }; r.bought = now; }
+      const r = s.robots[robot.id], rule = own(robot, now), { small } = rule, mine = r.open.filter((p) => p.s && p.t >= (rule.at ?? 0)), room = (l) => l.length < small.slots, bold = small.less && room(mine.filter((p) => !p.y));      // les achats de sa règle d'avant ne prennent la place de personne, ni ses essais celle d'un achat sûr
+      if (r.ko || !entered(s, robot.since, now) || (small.from ? ELEVE.moment(market, rule) : market.hour <= rule.hour) || !(bold || room(mine)) || now - (r.bought ?? 0) < small.gap * MIN) continue;      // pendant une chute, place aux gros achats
+      const list = ELEVE.best({ s, now, free: (c) => !!F[c] }, RULE.traded, small, Infinity), pick = (free) => list.find((x) => free(x.c)), top = bold && list[0]?.sure >= 1 ? pick(spare(r, now, F, true)) : null, x = top?.sure >= 1 ? top : room(mine) ? pick(spare(r, now, F)) : null;
+      if (x && x.sure >= ELEVE.enough(small, now)) { r.tiny = { c: x.c, f: short(F[x.c]), ...(small.from && x.sure < 1 ? { y: 1 } : {}) }; r.bought = now; }
     }
   }
-  /** Pour ses achats hors des chutes : ni une crypto qu'il tient, ni une crypto vendue depuis moins de 3 heures. */
-  const spare = (r, now, F) => (c) => F[c] && !r.open.some((p) => p.c === c) && !r.last.some((x) => x.c === c && now - x.e < RULE.again);
+  /** Pour ses achats hors des chutes : ni une crypto qu'il tient, ni une crypto vendue depuis moins de 3 heures. `bold` : pour un achat sûr, ses essais ne comptent pas. */
+  const spare = (r, now, F, bold) => (c) => F[c] && !r.open.some((p) => p.c === c && !(bold && p.y)) && !r.last.some((x) => x.c === c && !(bold && x.y) && now - x.e < RULE.again);
   /** Peut-il acheter cette crypto ? Pas s'il la tient, s'il vient de la choisir, ou s'il l'a revendue depuis moins de 3 heures. */
   const free = (r, now, got = []) => (c) => !got.includes(c) && !r.open.some((p) => p.c === c && !p.s) && !r.last.some((x) => x.c === c && !x.s && now - x.e < RULE.again);      // les petits achats ne gênent pas les gros
   /** Ce que chaque robot achèterait avec ces chiffres : {radar: 'PEPE'}. */
@@ -179,10 +182,10 @@
     }
     return F;
   }
-  /** Pour l'écran : les meilleures pistes d'un robot qui n'achète que s'il est sûr, comme si le tour finissait maintenant. [{c, sure}] ; à 1, il achète. Ne modifie pas `s`. */
+  /** Pour l'écran : les meilleures pistes d'un robot qui n'achète que s'il est sûr, comme si le tour finissait maintenant. [{c, sure}] ; à `ELEVE.enough`, il achète. Ne modifie pas `s`. */
   function leads(s, id, bars, part, n = 3) {
     const t = s.t + TURN, now = t + TURN, { small } = own(ROBOTS.find((x) => x.id === id), now), m = structuredClone(s.m), seen = {}, F = {};
-    if (!small?.sure || s.robots[id].ko) return [];
+    if (!small?.from || s.robots[id].ko) return [];
     for (const c in m) if (m[c].live) { const p = m[c].c.at(-1), b = bars[c] ?? [p, p, p, p, 0]; seen[c] = [b[0], b[1], b[2], b[3], b[4] + (1 - part) * (m[c].v.at(-1) ?? 0)]; }      // au début du tour, son volume est encore presque nul : on le complète avec celui d'avant
     observe(m, t, seen);
     for (const c in m) { const f = facts(m[c]); if (f) F[c] = f; }

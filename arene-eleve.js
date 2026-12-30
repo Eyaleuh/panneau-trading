@@ -71,9 +71,9 @@
     }
     return out.sort((a, b) => b.sure - a.sure).slice(0, n);              // à égalité, l'ordre de l'alphabet
   }
-  /** Son petit choix, ou null. `few.sure` : il n'achète que s'il est sûr. */
-  const little = (all, floor, few) => { const [x] = best(all, floor, few); return x && (!few.sure || x.sure >= 1) ? x.c : null; };
+  /** À partir de quelle part de son niveau « sûr » il achète : celle de sa règle ou, s'il fait des essais (`less`), celle que sa leçon a calculée pour eux (`essai`, seuil.py). */
+  const enough = (few, now) => (few.less ? lessonAt(now).essai : few.from ?? -Infinity);
 
-  const api = { RULE, best, little, LESSONS, LAST, lessonAt, knows, recall, clues, note, market, moment, choose };
+  const api = { RULE, best, enough, LESSONS, LAST, lessonAt, knows, recall, clues, note, market, moment, choose };
   if (node) module.exports = api; else root.Eleve = api;
 })(typeof window === 'undefined' ? globalThis : window);
