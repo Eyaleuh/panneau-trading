@@ -42,10 +42,10 @@
       then: [{ at: Date.UTC(2026, 11, 30, 1, 0), ...taught({ hour: -0.03, five: -0.01 }), per: 5, slots: 15, part: 2 / 15, lend: 2, rate: 0.00001, hard: true,
         small: SURE },
       // Le même jour, il l'a voulu plus actif, quitte à gagner moins : il tente aussi les cryptos dont il est moins sûr, avec 3 % de sa poche au lieu de 10 (`less`), au niveau que sa leçon a calculé pour ces essais. Un achat sûr passe avant.
-      { at: Date.UTC(2026, 11, 30, 11, 30), small: { ...SURE, less: 0.03 } }] },
+      { at: Date.UTC(2026, 11, 30, 10, 35), small: { ...SURE, less: 0.03 } }] },
   ];
   /** Ce qui a changé dans ce programme : un numéro toujours plus grand, et le moment à partir duquel les comptes en dépendent. Un compte avancé plus loin sans le savoir est refait ; une page ouverte avant se recharge. */
-  const CHANGES = [{ id: ELEVE.LAST, at: ELEVE.LAST }, { id: Date.UTC(2026, 11, 29, 16, 31), at: ROBOTS.at(-1).since }, { id: Date.UTC(2026, 11, 29, 23, 30), at: ROBOTS.at(-1).then[0].at }, { id: Date.UTC(2026, 11, 30, 10, 45), at: ROBOTS.at(-1).then[1].at }], NEWS = Math.max(...CHANGES.map((x) => x.id));
+  const CHANGES = [{ id: ELEVE.LAST, at: ELEVE.LAST }, { id: Date.UTC(2026, 11, 29, 16, 31), at: ROBOTS.at(-1).since }, { id: Date.UTC(2026, 11, 29, 23, 30), at: ROBOTS.at(-1).then[0].at }, { id: Date.UTC(2026, 11, 30, 10, 50), at: ROBOTS.at(-1).then[1].at }], NEWS = Math.max(...CHANGES.map((x) => x.id));
   const sum = (a, n = a.length) => { let s = 0; for (let i = a.length - n; i < a.length; i++) s += a[i]; return s; };
   const median = (a) => { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
   /** Un nombre au hasard entre 0 et 1, toujours le même pour le même tour. */
